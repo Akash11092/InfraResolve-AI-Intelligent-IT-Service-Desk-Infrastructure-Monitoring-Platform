@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>ResolveOps AI | Maintenance</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 25px;
+}
+
+header {
+    margin-bottom: 25px;
+}
+
+h1 {
+    color: #38bdf8;
+    margin-bottom: 5px;
+}
+
+.panel {
+    background: #141e30;
+    border: 1px solid #334155;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.metric {
+    background: #0b1120;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.value {
+    color: #38bdf8;
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+button {
+    background: #38bdf8;
+    color: #071322;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+input {
+    background: #0b1120;
+    color: white;
+    border: 1px solid #475569;
+    padding: 12px;
+    border-radius: 6px;
+    width: 100%;
+    max-width: 450px;
+}
+
+pre {
+    background: #080e1a;
+    padding: 18px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-height: 100px;
+}
+
+.warning {
+    color: #fbbf24;
+}
+
+.success {
+    color: #22c55e;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>ResolveOps AI</h1>
+    <p>System Maintenance & Administration</p>
+
+    <button onclick="location.href='/'">
+        Dashboard
+    </button>
+
+    <button onclick="location.href='/devices'">
+        Connected Devices
+    </button>
+
+    <button onclick="location.href='/analytics'">
+        Analytics
+    </button>
+
+    <button onclick="location.href='/agent'">
+        AI Agent
+    </button>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+</header>
+
+<section class="panel">
+    <h2>Project Health</h2>
+
+    <div class="grid">
+        <div class="metric">
+            Backend Version
+            <div class="value" id="version">--</div>
+        </div>
+
+        <div class="metric">
+            Database Integrity
+            <div class="value" id="integrity">--</div>
+        </div>
+
+        <div class="metric">
+            Registered Devices
+            <div class="value" id="registered">--</div>
+        </div>
+
+        <div class="metric">
+            Active Registrations
+            <div class="value" id="active">--</div>
+        </div>
+
+        <div class="metric">
+            Disabled Devices
+            <div class="value" id="disabled">--</div>
+        </div>
+    </div>
+
+    <button onclick="loadStatus()">
+        Refresh Status
+    </button>
+</section>
+
+<section class="panel">
+    <h2>Incident Lifecycle Management</h2>
+
+    <p>
+        Close remaining monitoring incidents belonging
+        to devices that have been disabled.
+    </p>
+
+    <button onclick="reconcile(this)">
+        Reconcile Disabled Devices
+    </button>
+</section>
+
+<section class="panel">
+    <h2>Reactivate Device</h2>
+
+    <p>
+        Reactivate a disabled device and issue
+        a fresh authentication token.
+    </p>
+
+    <input id="deviceId"
+           placeholder="Enter actual DEV-... ID">
+
+    <button onclick="reactivate(this)">
+        Reactivate Device
+    </button>
+
+    <p class="warning">
+        New credentials must be stored securely.
+        Previous tokens will no longer work.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Maintenance Console</h2>
+
+    <pre id="output">Ready.</pre>
+
+    <button onclick="clearOutput()">
+        Clear Console
+    </button>
+</section>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+async function api(url, body) {
+    const options = {
+        cache: "no-store"
+    };
+
+    if (body !== undefined) {
+        options.method = "POST";
+        options.headers = {
+            "Content-Type": "application/json"
+        };
+        options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, options);
+
+    if (response.status === 401) {
+        location.href = "/login";
+        throw new Error("Session expired");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            typeof data.detail === "string"
+                ? data.detail
+                : "Request failed"
+        );
+    }
+
+    return data;
+}
+
+function output(data) {
+    $("output").textContent =
+        typeof data === "string"
+            ? data
+            : JSON.stringify(data, null, 2);
+}
+
+function clearOutput() {
+    $("output").textContent = "Ready.";
+}
+
+async function loadStatus() {
+    try {
+        const data = await api(
+            "/api/admin/project-status"
+        );
+
+        $("version").textContent = data.version;
+
+        $("integrity").textContent =
+            data.database_integrity.toUpperCase();
+
+        $("registered").textContent =
+            data.devices.registered;
+
+        $("active").textContent =
+            data.devices.active;
+
+        $("disabled").textContent =
+            data.devices.disabled;
+
+    } catch (error) {
+        output(error.message);
+    }
+}
+
+async function reconcile(button) {
+    if (!confirm(
+        "Close incidents for disabled devices?"
+    )) return;
+
+    button.disabled = true;
+
+    try {
+        const result = await api(
+            "/api/admin/devices/reconcile", {}
+        );
+
+        output(result);
+        await loadStatus();
+
+    } catch (error) {
+        output(error.message);
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function reactivate(button) {
+    const id = $("deviceId").value.trim();
+
+    if (!id.startsWith("DEV-")) {
+        output("Enter a valid registered Device ID.");
+        return;
+    }
+
+    if (!confirm(
+        "Reactivate this device with a new token?"
+    )) return;
+
+    button.disabled = true;
+
+    try {
+        const result = await api(
+            "/api/admin/devices/" +
+            encodeURIComponent(id) +
+            "/reactivate",
+            {}
+        );
+
+        output(result);
+        $("deviceId").value = "";
+
+        await loadStatus();
+
+    } catch (error) {
+        output(error.message);
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function logout() {
+    try {
+        await api("/api/auth/logout", {});
+        location.href = "/login";
+    } catch (error) {
+        output(error.message);
+    }
+}
+
+loadStatus();
+
+</script>
+
+</body>
+</html>

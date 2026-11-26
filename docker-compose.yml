@@ -1,0 +1,21 @@
+
+services:
+  resolveops:
+    build: .
+    container_name: resolveops-ai
+
+    ports:
+      - "127.0.0.1:8001:8001"
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./incidents.db:/app/incidents.db
+      - ./knowledge_base:/app/knowledge_base:ro
+      - model_cache:/root/.cache/huggingface
+
+    restart: unless-stopped
+
+volumes:
+  model_cache:

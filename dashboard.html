@@ -1,0 +1,2101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>ResolveOps AI | IT Service Desk</title>
+
+    <style>
+
+        :root {
+            --bg: #0b1120;
+            --panel: #141e30;
+            --border: #29364b;
+            --primary: #38bdf8;
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, sans-serif;
+        }
+
+        header {
+            padding: 24px 5%;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin: 0;
+            font-size: 28px;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-top: 0;
+        }
+
+        h3 {
+            font-size: 16px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        main {
+            max-width: 1500px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        section {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .metric {
+            background: #1b2940;
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+
+        .progress {
+            height: 8px;
+            background: #334155;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.4s;
+        }
+
+        .metric-status {
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .green {
+            color: var(--green);
+        }
+
+        .red {
+            color: var(--red);
+        }
+
+        .yellow {
+            color: var(--yellow);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        button {
+            background: var(--primary);
+            color: #071322;
+            border: none;
+            border-radius: 7px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 4px;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .secondary {
+            background: #25364e;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .warning {
+            background: var(--yellow);
+        }
+
+        .success {
+            background: var(--green);
+        }
+
+        input,
+        textarea {
+            background: #0b1120;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 7px;
+            width: 100%;
+            font: inherit;
+            margin-bottom: 12px;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: 1px solid var(--primary);
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        pre {
+            background: #080e1a;
+            color: #a5f3fc;
+            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 600px;
+            min-height: 100px;
+            overflow: auto;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .network-item {
+            padding: 15px;
+            background: #1b2940;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        th {
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .actions {
+            min-width: 250px;
+        }
+
+        .diagnostic-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .summary-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        #diagnosticState {
+            font-size: 13px;
+        }
+
+        #reportStatus {
+            font-size: 13px;
+            margin-left: 8px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            padding: 20px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+
+            .grid,
+            .summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+        }
+
+        @media (max-width: 500px) {
+
+            .grid,
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                padding: 12px;
+            }
+
+            section {
+                padding: 15px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <div class="subtitle">
+            Intelligent IT Service Desk & Infrastructure Monitoring
+        </div>
+
+        <div class="subtitle">
+            Phase 3 — Intelligent Troubleshooting
+        </div>
+
+    </div>
+
+    <div>
+
+        <div id="connection" class="yellow">
+            Connecting to backend...
+        </div>
+
+        <small id="backendVersion" class="muted">
+            Checking version...
+        </small>
+
+    </div>
+
+</header>
+
+<main>
+
+    <!-- INCIDENT SUMMARY -->
+
+    <div class="summary">
+
+        <div class="summary-card">
+
+            <div class="muted">
+                Total Incidents
+            </div>
+
+            <div class="summary-value"
+                 id="totalTickets">--</div>
+
+        </div>
+
+        <div class="summary-card">
+
+            <div class="muted">
+                Active Incidents
+            </div>
+
+            <div class="summary-value yellow"
+                 id="openTickets">--</div>
+
+        </div>
+
+        <div class="summary-card">
+
+            <div class="muted">
+                Resolved Incidents
+            </div>
+
+            <div class="summary-value green"
+                 id="resolvedTickets">--</div>
+
+        </div>
+
+        <div class="summary-card">
+
+            <div class="muted">
+                SLA Breaches
+            </div>
+
+            <div class="summary-value red"
+                 id="slaBreaches">--</div>
+
+        </div>
+
+    </div>
+
+
+    <!-- SYSTEM MONITORING -->
+
+    <section>
+
+        <h2>Live System Health</h2>
+
+        <div id="metrics" class="grid">
+
+            Waiting for first monitoring scan...
+
+        </div>
+
+        <p id="systemInfo" class="muted"></p>
+
+        <small id="lastUpdated"
+               class="muted"></small>
+
+    </section>
+
+
+    <!-- NETWORK MONITORING -->
+
+    <section>
+
+        <h2>Network Connectivity</h2>
+
+        <p id="networkTarget"
+           class="muted"></p>
+
+        <div class="grid">
+
+            <div class="network-item">
+
+                <div class="muted">
+                    DNS Resolution
+                </div>
+
+                <h3 id="dnsStatus">--</h3>
+
+            </div>
+
+            <div class="network-item">
+
+                <div class="muted">
+                    TCP Port 443
+                </div>
+
+                <h3 id="tcpStatus">--</h3>
+
+            </div>
+
+            <div class="network-item">
+
+                <div class="muted">
+                    HTTP Availability
+                </div>
+
+                <h3 id="httpStatus">--</h3>
+
+            </div>
+
+        </div>
+
+        <p id="responseTime"
+           class="muted"></p>
+
+    </section>
+
+
+    <!-- MANUAL INCIDENT CREATION -->
+
+    <section>
+
+        <h2>Report New Incident</h2>
+
+        <input
+            id="title"
+            maxlength="200"
+            placeholder="Issue title">
+
+        <textarea
+            id="evidence"
+            maxlength="5000"
+            placeholder="Describe the error, symptoms or technical problem">
+        </textarea>
+
+        <button onclick="report(this)">
+
+            Create Incident Ticket
+
+        </button>
+
+        <span id="reportStatus"></span>
+
+    </section>
+
+
+    <!-- INCIDENT MANAGEMENT -->
+
+    <section>
+
+        <h2>Incident Management Queue</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Incident ID</th>
+                        <th>Issue</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>SLA Remaining</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody id="tickets">
+
+                    <tr>
+
+                        <td colspan="7">
+
+                            Loading incidents...
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- ADVANCED DIAGNOSTICS -->
+
+    <section id="diagnosticSection">
+
+        <h2>Advanced Diagnostic Tools</h2>
+
+        <div class="diagnostic-buttons">
+
+            <button
+                class="secondary"
+                onclick="showProcesses(this)">
+
+                Top Memory Processes
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="runDiagnostic('disk', this)">
+
+                Investigate Disk
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="runDiagnostic('services', this)">
+
+                Windows Services
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="runDiagnostic('eventlogs', this)">
+
+                Windows Event Logs
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="runDiagnostic('network', this)">
+
+                Network Diagnostics
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="showAudit(this)">
+
+                Audit History
+
+            </button>
+
+            <button
+                class="secondary"
+                onclick="showRawStatus(this)">
+
+                Raw System Data
+
+            </button>
+
+        </div>
+
+
+        <!-- DIAGNOSTIC CONSOLE -->
+
+        <div class="console-header">
+
+            <h3>Diagnostic Console</h3>
+
+            <span id="diagnosticState"
+                  class="muted">
+
+                Ready
+
+            </span>
+
+        </div>
+
+        <pre id="result">Select a diagnostic tool or investigate an incident.</pre>
+
+        <button
+            class="secondary"
+            onclick="copyConsole()">
+
+            Copy Output
+
+        </button>
+
+        <button
+            class="secondary"
+            onclick="downloadReport()">
+
+            Download Report
+
+        </button>
+
+        <button
+            class="secondary"
+            onclick="clearConsole()">
+
+            Clear Console
+
+        </button>
+
+    </section>
+
+</main>
+
+<footer>
+
+    ResolveOps AI | Live Infrastructure Monitoring
+    & Technical Support
+
+</footer>
+
+
+<script>
+
+    const $ = id => document.getElementById(id);
+
+    let refreshing = false;
+    let diagnosticRunning = false;
+    let currentTickets = [];
+    let lastReport = null;
+    let ticketSignature = null;
+
+
+    // ==========================================
+    // API COMMUNICATION
+    // ==========================================
+
+    async function api(url, body) {
+
+        const options = body === undefined
+
+            ? {
+                cache: "no-store"
+            }
+
+            : {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(body),
+
+                cache: "no-store"
+            };
+
+        const controller = new AbortController();
+
+        options.signal = controller.signal;
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            120000
+        );
+
+        try {
+
+            const response = await fetch(url, options);
+
+            const raw = await response.text();
+
+            let data;
+
+            try {
+
+                data = JSON.parse(raw);
+
+            } catch {
+
+                data = raw;
+
+            }
+
+            if (!response.ok) {
+
+                throw new Error(
+                    typeof data === "string"
+                        ? data
+                        : JSON.stringify(data)
+                );
+
+            }
+
+            return data;
+
+        } catch (error) {
+
+            if (error.name === "AbortError") {
+
+                throw new Error(
+                    "Request timed out. Check backend status."
+                );
+
+            }
+
+            throw error;
+
+        } finally {
+
+            clearTimeout(timeout);
+
+        }
+
+    }
+
+
+    // ==========================================
+    // DIAGNOSTIC CONSOLE
+    // ==========================================
+
+    function output(data) {
+
+        $("result").textContent =
+
+            typeof data === "string"
+
+                ? data
+
+                : JSON.stringify(data, null, 2);
+
+    }
+
+
+    function clearConsole() {
+
+        if (diagnosticRunning) {
+            return;
+        }
+
+        lastReport = null;
+
+        output("Diagnostic console cleared.");
+
+        $("diagnosticState").textContent = "Ready";
+
+        $("diagnosticState").className = "muted";
+
+    }
+
+
+    async function copyConsole() {
+
+        try {
+
+            await navigator.clipboard.writeText(
+                $("result").textContent
+            );
+
+            alert("Diagnostic output copied.");
+
+        } catch (error) {
+
+            alert(
+                "Unable to copy automatically. " +
+                "Select and copy the console text manually."
+            );
+
+        }
+
+    }
+
+
+    function downloadReport() {
+
+        if (!lastReport) {
+
+            alert("Run a diagnostic first.");
+
+            return;
+
+        }
+
+        const report = {
+
+            application: "ResolveOps AI",
+
+            generated_at: new Date().toISOString(),
+
+            diagnostic_report: lastReport
+
+        };
+
+        const blob = new Blob(
+
+            [JSON.stringify(report, null, 2)],
+
+            {
+                type: "application/json"
+            }
+
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "ResolveOps_Report_" + Date.now() + ".json";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(
+            () => URL.revokeObjectURL(url),
+            1000
+        );
+
+    }
+
+
+    // ==========================================
+    // SYSTEM HEALTH DISPLAY
+    // ==========================================
+
+    function setStatus(id, text, healthy) {
+
+        const element = $(id);
+
+        element.textContent = text;
+
+        element.className = healthy
+
+            ? "green"
+
+            : "red";
+
+    }
+
+
+    function createMetric(name, value, threshold) {
+
+        const card = document.createElement("div");
+
+        card.className = "metric";
+
+
+        const label = document.createElement("div");
+
+        label.className = "metric-label";
+
+        label.textContent = name;
+
+
+        const number = document.createElement("div");
+
+        number.className = "metric-value";
+
+
+        const valid =
+
+            value !== null &&
+
+            value !== undefined &&
+
+            Number.isFinite(Number(value));
+
+
+        const usage = valid
+
+            ? Number(value)
+
+            : 0;
+
+
+        const color = !valid
+
+            ? "#94a3b8"
+
+            : usage >= threshold
+
+                ? "#ef4444"
+
+                : usage >= threshold - 10
+
+                    ? "#f59e0b"
+
+                    : "#22c55e";
+
+
+        number.style.color = color;
+
+        number.textContent = valid
+
+            ? usage.toFixed(1) + "%"
+
+            : "--";
+
+
+        const progress = document.createElement("div");
+
+        progress.className = "progress";
+
+
+        const fill = document.createElement("div");
+
+        fill.className = "progress-fill";
+
+        fill.style.width =
+
+            Math.min(100, Math.max(0, usage)) + "%";
+
+        fill.style.background = color;
+
+        progress.appendChild(fill);
+
+
+        const status = document.createElement("div");
+
+        status.className = "metric-status";
+
+        status.style.color = color;
+
+
+        status.textContent = !valid
+
+            ? "Data unavailable"
+
+            : usage >= threshold
+
+                ? "Threshold exceeded"
+
+                : usage >= threshold - 10
+
+                    ? "Approaching threshold"
+
+                    : "Normal utilization";
+
+
+        card.append(
+            label,
+            number,
+            progress,
+            status
+        );
+
+        return card;
+
+    }
+
+
+    // ==========================================
+    // SLA CALCULATION
+    // ==========================================
+
+    function slaRemaining(ticket) {
+
+        if (ticket.status === "Resolved") {
+
+            return "Closed";
+
+        }
+
+        const due = Number(ticket.due);
+
+        if (!Number.isFinite(due) || due <= 0) {
+
+            return "Unavailable";
+
+        }
+
+        const seconds = Math.floor(
+
+            due - Date.now() / 1000
+
+        );
+
+        if (seconds <= 0) {
+
+            return "SLA Breached";
+
+        }
+
+        const hours = Math.floor(seconds / 3600);
+
+        const minutes = Math.floor(
+
+            (seconds % 3600) / 60
+
+        );
+
+        return hours + "h " +
+
+               minutes + "m " +
+
+               (seconds % 60) + "s";
+
+    }
+
+
+    function updateSLA() {
+
+        for (const ticket of currentTickets) {
+
+            const element = $(
+
+                "sla-" + ticket.id
+
+            );
+
+            if (!element) {
+
+                continue;
+
+            }
+
+            const remaining = slaRemaining(ticket);
+
+            element.textContent = remaining;
+
+            element.className =
+
+                remaining === "SLA Breached"
+
+                    ? "red"
+
+                    : ticket.status === "Resolved"
+
+                        ? "green"
+
+                        : "";
+
+        }
+
+        $("slaBreaches").textContent =
+
+            currentTickets.filter(
+
+                ticket =>
+
+                    ticket.status !== "Resolved" &&
+
+                    Number(ticket.due) > 0 &&
+
+                    Number(ticket.due) <= Date.now() / 1000
+
+            ).length;
+
+    }
+
+
+    // ==========================================
+    // DIAGNOSTIC EXECUTION
+    // ==========================================
+
+    async function executeDiagnostic(task, button) {
+
+        if (diagnosticRunning) {
+
+            alert("A diagnostic is already running.");
+
+            return;
+
+        }
+
+        diagnosticRunning = true;
+
+        lastReport = null;
+
+        if (button) {
+
+            button.disabled = true;
+
+        }
+
+        $("diagnosticState").textContent =
+
+            "Investigation running...";
+
+        $("diagnosticState").className = "yellow";
+
+        output(
+
+            "Running live diagnostic checks...\n" +
+
+            "Please wait while ResolveOps collects evidence."
+
+        );
+
+        $("diagnosticSection").scrollIntoView({
+
+            behavior: "smooth",
+
+            block: "start"
+
+        });
+
+        try {
+
+            const result = await task();
+
+            lastReport = result;
+
+            output(result);
+
+            const hasError =
+
+                result &&
+
+                typeof result === "object" &&
+
+                !Array.isArray(result) &&
+
+                Boolean(result.error);
+
+            $("diagnosticState").textContent =
+
+                hasError
+
+                    ? "Diagnostic returned an error"
+
+                    : "Request completed";
+
+            $("diagnosticState").className =
+
+                hasError ? "red" : "green";
+
+            return result;
+
+        } catch (error) {
+
+            output(
+
+                "Diagnostic error:\n" + error.message
+
+            );
+
+            $("diagnosticState").textContent =
+
+                "Investigation failed";
+
+            $("diagnosticState").className = "red";
+
+        } finally {
+
+            diagnosticRunning = false;
+
+            if (button) {
+
+                button.disabled = false;
+
+            }
+
+        }
+
+    }
+
+
+    // ==========================================
+    // INCIDENT DIAGNOSIS
+    // ==========================================
+
+    async function diagnoseTicket(id, button) {
+
+        await executeDiagnostic(
+
+            () => api(
+
+                "/api/tickets/" +
+
+                encodeURIComponent(id) +
+
+                "/diagnose"
+
+            ),
+
+            button
+
+        );
+
+    }
+
+
+    // ==========================================
+    // RESOLUTION VERIFICATION
+    // ==========================================
+
+    async function verifyIncident(id, button) {
+
+        await executeDiagnostic(
+
+            () => api(
+
+                "/api/tickets/" +
+
+                encodeURIComponent(id) +
+
+                "/verify",
+
+                {}
+
+            ),
+
+            button
+
+        );
+
+        await refresh();
+
+    }
+
+
+    // ==========================================
+    // INVESTIGATION HISTORY
+    // ==========================================
+
+    async function showHistory(id, button) {
+
+        await executeDiagnostic(
+
+            () => api(
+
+                "/api/tickets/" +
+
+                encodeURIComponent(id) +
+
+                "/history"
+
+            ),
+
+            button
+
+        );
+
+    }
+
+
+    // ==========================================
+    // AUDIT HISTORY
+    // ==========================================
+
+    async function showAudit(button) {
+
+        await executeDiagnostic(
+
+            () => api("/api/audit"),
+
+            button
+
+        );
+
+    }
+
+
+    // ==========================================
+    // APPROVAL-BASED DNS REMEDIATION
+    // ==========================================
+
+    async function remediateDNS(id, button) {
+
+        if (diagnosticRunning) {
+
+            alert("Wait for the current diagnostic.");
+
+            return;
+
+        }
+
+        const approved = confirm(
+
+            "Approve flushing the local Windows DNS cache?\n\n" +
+
+            "This action clears cached DNS records and " +
+
+            "performs a subsequent verification."
+
+        );
+
+        if (!approved) {
+
+            return;
+
+        }
+
+        await executeDiagnostic(
+
+            () => api(
+
+                "/api/tickets/" +
+
+                encodeURIComponent(id) +
+
+                "/remediate",
+
+                {
+                    approved: true
+                }
+
+            ),
+
+            button
+
+        );
+
+        await refresh();
+
+    }
+
+
+    // ==========================================
+    // INCIDENT TABLE HELPERS
+    // ==========================================
+
+    function createCell(value, className = "") {
+
+        const cell = document.createElement("td");
+
+        cell.textContent = value ?? "--";
+
+        cell.className = className;
+
+        return cell;
+
+    }
+
+
+    function createButton(text, className, handler) {
+
+        const button = document.createElement("button");
+
+        button.textContent = text;
+
+        button.className = className;
+
+        button.onclick = () => handler(button);
+
+        return button;
+
+    }
+
+
+    // ==========================================
+    // INCIDENT MANAGEMENT TABLE
+    // ==========================================
+
+    function renderTickets(tickets) {
+
+        currentTickets = tickets;
+
+        $("totalTickets").textContent = tickets.length;
+
+        $("openTickets").textContent =
+
+            tickets.filter(
+
+                t => t.status !== "Resolved"
+
+            ).length;
+
+        $("resolvedTickets").textContent =
+
+            tickets.filter(
+
+                t => t.status === "Resolved"
+
+            ).length;
+
+
+        // Avoid rebuilding buttons unnecessarily
+        // during automatic dashboard refresh.
+
+        const signature = JSON.stringify(tickets);
+
+        if (signature === ticketSignature) {
+
+            updateSLA();
+
+            return;
+
+        }
+
+        ticketSignature = signature;
+
+        $("tickets").replaceChildren();
+
+
+        if (tickets.length === 0) {
+
+            const row = document.createElement("tr");
+
+            const cell = createCell(
+
+                "No incidents found."
+
+            );
+
+            cell.colSpan = 7;
+
+            row.appendChild(cell);
+
+            $("tickets").appendChild(row);
+
+            updateSLA();
+
+            return;
+
+        }
+
+
+        for (const ticket of tickets) {
+
+            const row = document.createElement("tr");
+
+
+            row.appendChild(
+
+                createCell(ticket.id)
+
+            );
+
+
+            row.appendChild(
+
+                createCell(ticket.title)
+
+            );
+
+
+            row.appendChild(
+
+                createCell(
+
+                    String(ticket.kind || "general")
+
+                        .toUpperCase()
+
+                )
+
+            );
+
+
+            row.appendChild(
+
+                createCell(
+
+                    ticket.priority,
+
+                    ticket.priority === "High" ||
+
+                    ticket.priority === "Critical"
+
+                        ? "red"
+
+                        : "yellow"
+
+                )
+
+            );
+
+
+            row.appendChild(
+
+                createCell(
+
+                    ticket.status,
+
+                    ticket.status === "Resolved"
+
+                        ? "green"
+
+                        : "yellow"
+
+                )
+
+            );
+
+
+            const slaCell = createCell(
+
+                slaRemaining(ticket)
+
+            );
+
+            slaCell.id = "sla-" + ticket.id;
+
+            row.appendChild(slaCell);
+
+
+            const actions = document.createElement("td");
+
+            actions.className = "actions";
+
+
+            // DIAGNOSE BUTTON
+
+            actions.appendChild(
+
+                createButton(
+
+                    "Diagnose",
+
+                    "",
+
+                    button =>
+
+                        diagnoseTicket(ticket.id, button)
+
+                )
+
+            );
+
+
+            // HISTORY BUTTON
+
+            actions.appendChild(
+
+                createButton(
+
+                    "History",
+
+                    "secondary",
+
+                    button =>
+
+                        showHistory(ticket.id, button)
+
+                )
+
+            );
+
+
+            // VERIFY RESOLUTION BUTTON
+
+            if (ticket.status !== "Resolved") {
+
+                actions.appendChild(
+
+                    createButton(
+
+                        "Verify Resolution",
+
+                        "success",
+
+                        button =>
+
+                            verifyIncident(ticket.id, button)
+
+                    )
+
+                );
+
+            }
+
+
+            // DNS REMEDIATION BUTTON
+
+            if (
+
+                ticket.kind === "dns" &&
+
+                ticket.status !== "Resolved"
+
+            ) {
+
+                actions.appendChild(
+
+                    createButton(
+
+                        "Approve DNS Flush",
+
+                        "warning",
+
+                        button =>
+
+                            remediateDNS(ticket.id, button)
+
+                    )
+
+                );
+
+            }
+
+
+            row.appendChild(actions);
+
+            $("tickets").appendChild(row);
+
+        }
+
+        updateSLA();
+
+    }
+
+
+    // ==========================================
+    // NETWORK STATUS
+    // ==========================================
+
+    function renderNetwork(network) {
+
+        const dnsValue = String(
+
+            network.dns ?? ""
+
+        );
+
+        const dnsOK =
+
+            /^\d{1,3}(\.\d{1,3}){3}$/.test(dnsValue) ||
+
+            (
+
+                /^[0-9a-f:]+$/i.test(dnsValue) &&
+
+                dnsValue.includes(":")
+
+            );
+
+
+        setStatus(
+
+            "dnsStatus",
+
+            dnsOK
+
+                ? dnsValue
+
+                : "Failed / unavailable",
+
+            dnsOK
+
+        );
+
+
+        setStatus(
+
+            "tcpStatus",
+
+            network.tcp443 === true
+
+                ? "Reachable"
+
+                : "Not reachable",
+
+            network.tcp443 === true
+
+        );
+
+
+        const httpCode = Number(network.http);
+
+
+        setStatus(
+
+            "httpStatus",
+
+            network.http
+
+                ? "HTTP " + network.http
+
+                : "Unavailable",
+
+            httpCode >= 200 && httpCode < 400
+
+        );
+
+
+        $("networkTarget").textContent =
+
+            network.host
+
+                ? "Monitoring target: " + network.host
+
+                : "";
+
+
+        $("responseTime").textContent =
+
+            network.response_ms !== null &&
+
+            network.response_ms !== undefined
+
+                ? "HTTP response time: " +
+
+                  network.response_ms + " ms"
+
+                : "HTTP response time unavailable";
+
+    }
+
+
+    // ==========================================
+    // AUTOMATIC DASHBOARD REFRESH
+    // ==========================================
+
+    async function refresh() {
+
+        if (refreshing) {
+
+            return;
+
+        }
+
+        refreshing = true;
+
+        try {
+
+            const status = await api("/api/status");
+
+            $("connection").textContent =
+
+                "● Backend Online";
+
+            $("connection").className = "green";
+
+
+            if (
+
+                status.metrics &&
+
+                Object.keys(status.metrics).length
+
+            ) {
+
+                const m = status.metrics;
+
+
+                $("metrics").replaceChildren(
+
+                    createMetric(
+
+                        "CPU Utilization",
+
+                        m.cpu,
+
+                        85
+
+                    ),
+
+                    createMetric(
+
+                        "Memory Utilization",
+
+                        m.ram,
+
+                        85
+
+                    ),
+
+                    createMetric(
+
+                        "Disk Utilization",
+
+                        m.disk,
+
+                        90
+
+                    )
+
+                );
+
+
+                $("systemInfo").textContent =
+
+                    "Host: " + m.hostname +
+
+                    " | OS: " + m.os +
+
+                    " | Processes: " + m.processes +
+
+                    " | Uptime: " + m.uptime + " hours";
+
+            }
+
+
+            if (status.network) {
+
+                renderNetwork(status.network);
+
+            }
+
+
+            if (status.updated) {
+
+                const age =
+
+                    Date.now() / 1000 - status.updated;
+
+                $("lastUpdated").textContent =
+
+                    "Last monitoring scan: " +
+
+                    new Date(
+
+                        status.updated * 1000
+
+                    ).toLocaleString();
+
+
+                if (age > 60) {
+
+                    $("lastUpdated").textContent +=
+
+                        " — Monitoring data may be stale";
+
+                    $("lastUpdated").className = "yellow";
+
+                } else {
+
+                    $("lastUpdated").className = "muted";
+
+                }
+
+            }
+
+
+            const tickets = await api("/api/tickets");
+
+            if (!Array.isArray(tickets)) {
+
+                throw new Error(
+
+                    "Invalid incident response"
+
+                );
+
+            }
+
+            renderTickets(tickets);
+
+        } catch (error) {
+
+            $("connection").textContent =
+
+                "● Refresh Failed";
+
+            $("connection").className = "red";
+
+            $("lastUpdated").textContent =
+
+                "Refresh failed. Displayed data may be outdated.";
+
+            $("lastUpdated").className = "yellow";
+
+            console.error(error);
+
+        } finally {
+
+            refreshing = false;
+
+        }
+
+    }
+
+
+    // ==========================================
+    // CREATE MANUAL INCIDENT
+    // ==========================================
+
+    async function report(button) {
+
+        const title = $("title").value.trim();
+
+        const evidence = $("evidence").value.trim();
+
+
+        if (!title || !evidence) {
+
+            $("reportStatus").textContent =
+
+                "Enter both issue title and symptoms.";
+
+            $("reportStatus").className = "red";
+
+            return;
+
+        }
+
+
+        button.disabled = true;
+
+        $("reportStatus").textContent =
+
+            "Creating incident...";
+
+        $("reportStatus").className = "yellow";
+
+
+        try {
+
+            const result = await api(
+
+                "/api/tickets",
+
+                {
+
+                    title: title,
+
+                    evidence: evidence
+
+                }
+
+            );
+
+
+            $("reportStatus").textContent =
+
+                "Incident created: " +
+
+                (result.incident_id || "Success") +
+
+                (
+
+                    result.category
+
+                        ? " | Category: " + result.category
+
+                        : ""
+
+                );
+
+
+            $("reportStatus").className = "green";
+
+
+            $("title").value = "";
+
+            $("evidence").value = "";
+
+
+            await refresh();
+
+        } catch (error) {
+
+            $("reportStatus").textContent =
+
+                error.message;
+
+            $("reportStatus").className = "red";
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    }
+
+
+    // ==========================================
+    // ADVANCED DIAGNOSTIC TOOLS
+    // ==========================================
+
+    async function showProcesses(button) {
+
+        await executeDiagnostic(
+
+            () => api("/api/processes"),
+
+            button
+
+        );
+
+    }
+
+
+    async function runDiagnostic(type, button) {
+
+        await executeDiagnostic(
+
+            () => api(
+
+                "/api/diagnostics/" +
+
+                encodeURIComponent(type)
+
+            ),
+
+            button
+
+        );
+
+    }
+
+
+    async function showRawStatus(button) {
+
+        await executeDiagnostic(
+
+            () => api("/api/status"),
+
+            button
+
+        );
+
+    }
+
+
+    // ==========================================
+    // BACKEND VERSION CHECK
+    // ==========================================
+
+    async function checkVersion() {
+
+        try {
+
+            const health = await api("/health");
+
+            $("backendVersion").textContent =
+
+                "Backend version: " +
+
+                (health.version || "Unknown");
+
+        } catch (error) {
+
+            $("backendVersion").textContent =
+
+                "Version unavailable";
+
+        }
+
+    }
+
+
+    // ==========================================
+    // APPLICATION STARTUP
+    // ==========================================
+
+    checkVersion();
+
+    refresh();
+
+    setInterval(refresh, 5000);
+
+    setInterval(updateSLA, 1000);
+
+</script>
+
+</body>
+
+</html>

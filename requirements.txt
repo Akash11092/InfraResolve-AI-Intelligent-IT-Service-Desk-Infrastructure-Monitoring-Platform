@@ -1,0 +1,13 @@
+
+fastapi
+uvicorn
+psutil
+requests
+python-dotenv
+pydantic
+argon2-cffi
+sentence-transformers
+numpy
+openai
+pytest
+httpx

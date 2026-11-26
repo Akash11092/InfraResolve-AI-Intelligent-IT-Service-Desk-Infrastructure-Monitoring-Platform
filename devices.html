@@ -1,0 +1,1104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ResolveOps AI | Connected Devices</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    background: #141e30;
+    padding: 22px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+h1 {
+    color: #38bdf8;
+    margin: 0;
+}
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 24px;
+}
+
+section {
+    background: #141e30;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.metric {
+    background: #1b2940;
+    border-radius: 9px;
+    padding: 18px;
+}
+
+.value {
+    color: #38bdf8;
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.muted {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.green {
+    color: #22c55e;
+}
+
+.red {
+    color: #ef4444;
+}
+
+.yellow {
+    color: #f59e0b;
+}
+
+button {
+    padding: 11px 16px;
+    background: #38bdf8;
+    color: #071322;
+    font-weight: bold;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.danger {
+    background: #ef4444;
+    color: white;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin-bottom: 12px;
+    background: #0b1120;
+    color: white;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    font: inherit;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid #334155;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+th {
+    color: #94a3b8;
+}
+
+pre {
+    background: #080e1a;
+    color: #a5f3fc;
+    padding: 18px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 400px;
+    overflow: auto;
+}
+
+canvas {
+    width: 100%;
+    height: 300px;
+    display: block;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media(max-width: 800px) {
+
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 500px) {
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    main {
+        padding: 12px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <p class="muted">
+            Centralized Infrastructure Monitoring
+        </p>
+
+        <p id="profile" class="muted"></p>
+
+    </div>
+
+    <div>
+
+        <button onclick="location.href='/'">
+            Dashboard
+        </button>
+
+        <button onclick="location.href='/analytics'">
+            Analytics
+        </button>
+
+        <button onclick="location.href='/agent'">
+            AI Agent
+        </button>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+<main>
+
+<section>
+
+    <h2>Infrastructure Overview</h2>
+
+    <div class="grid">
+
+        <div class="metric">
+
+            <div class="muted">Registered Devices</div>
+
+            <div class="value" id="total">0</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">Online Devices</div>
+
+            <div class="value green" id="online">0</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">Offline Devices</div>
+
+            <div class="value red" id="offline">0</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">Open Device Incidents</div>
+
+            <div class="value yellow" id="alerts">0</div>
+
+        </div>
+
+    </div>
+
+    <p id="status" class="muted">
+        Loading infrastructure...
+    </p>
+
+</section>
+
+<section id="registration" hidden>
+
+    <h2>Register New Device</h2>
+
+    <input
+        id="deviceName"
+        maxlength="100"
+        placeholder="Example: Office-PC-01">
+
+    <button id="registerButton"
+            onclick="registerDevice()">
+
+        Register Device
+
+    </button>
+
+    <p id="registerMessage"></p>
+
+    <div id="credentials" hidden>
+
+        <p class="yellow">
+
+            Save these credentials securely.
+            The token is displayed only once.
+
+        </p>
+
+        <pre id="credentialOutput"></pre>
+
+        <button onclick="hideCredentials()">
+
+            Hide Credentials
+
+        </button>
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Connected Devices</h2>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Device</th>
+                    <th>Hostname</th>
+                    <th>OS</th>
+                    <th>Status</th>
+                    <th>CPU</th>
+                    <th>RAM</th>
+                    <th>Disk</th>
+                    <th>Last Heartbeat</th>
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="deviceTable"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2 id="historyTitle">
+
+        Device Performance History
+
+    </h2>
+
+    <p class="muted">
+
+        CPU: Blue | RAM: Green | Disk: Yellow
+
+    </p>
+
+    <canvas id="historyChart"></canvas>
+
+    <p id="historyInfo" class="muted">
+
+        Select History on a device.
+
+    </p>
+
+</section>
+
+<section>
+
+    <h2>Device Incidents</h2>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Incident ID</th>
+                    <th>Device</th>
+                    <th>Issue</th>
+                    <th>Evidence</th>
+                    <th>Status</th>
+                    <th>Created</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="incidentTable"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let currentRole = "";
+
+let refreshing = false;
+
+let selectedDevice = null;
+
+let selectedName = "";
+
+let historyData = [];
+
+
+async function api(url, body) {
+
+    const response = await fetch(
+
+        url,
+
+        body === undefined
+
+        ? {cache: "no-store"}
+
+        : {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(body)
+        }
+    );
+
+    if (response.status === 401) {
+
+        location.href = "/login";
+
+        throw Error("Session expired");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw Error(
+
+            typeof data.detail === "string"
+
+            ? data.detail
+
+            : "Request failed"
+        );
+    }
+
+    return data;
+}
+
+
+function cell(value, className = "") {
+
+    const td = document.createElement("td");
+
+    td.textContent = value ?? "--";
+
+    td.className = className;
+
+    return td;
+}
+
+
+function percentage(value) {
+
+    return value === null ||
+           value === undefined
+
+        ? "--"
+
+        : Number(value).toFixed(1) + "%";
+}
+
+
+function dateTime(timestamp) {
+
+    return timestamp
+
+        ? new Date(
+            timestamp * 1000
+          ).toLocaleString()
+
+        : "--";
+}
+
+
+function statusColor(status) {
+
+    if (
+
+        status === "Online" ||
+
+        status === "Resolved"
+
+    ) {
+
+        return "green";
+    }
+
+    if (
+
+        status === "Offline" ||
+
+        status === "Open"
+
+    ) {
+
+        return "red";
+    }
+
+    return "yellow";
+}
+
+
+function renderDevices(devices) {
+
+    $("total").textContent =
+        devices.length;
+
+    $("online").textContent =
+        devices.filter(
+            d => d.status === "Online"
+        ).length;
+
+    $("offline").textContent =
+        devices.filter(
+            d => d.status === "Offline"
+        ).length;
+
+    $("deviceTable").replaceChildren();
+
+    for (const device of devices) {
+
+        const row = document.createElement("tr");
+
+        row.append(
+
+            cell(device.name),
+
+            cell(device.hostname),
+
+            cell(device.os),
+
+            cell(
+                device.status,
+                statusColor(device.status)
+            ),
+
+            cell(
+                percentage(device.cpu),
+                device.cpu >= 85 ? "red" : ""
+            ),
+
+            cell(
+                percentage(device.ram),
+                device.ram >= 85 ? "red" : ""
+            ),
+
+            cell(
+                percentage(device.disk),
+                device.disk >= 90 ? "red" : ""
+            ),
+
+            cell(dateTime(device.last_seen))
+
+        );
+
+        const actions =
+            document.createElement("td");
+
+        const historyButton =
+            document.createElement("button");
+
+        historyButton.textContent = "History";
+
+        historyButton.onclick = () => {
+
+            selectedDevice = device.id;
+
+            selectedName = device.name;
+
+            loadHistory();
+        };
+
+        actions.appendChild(historyButton);
+
+        if (
+
+            currentRole === "admin" &&
+
+            device.active
+
+        ) {
+
+            const disableButton =
+                document.createElement("button");
+
+            disableButton.textContent = "Disable";
+
+            disableButton.className = "danger";
+
+            disableButton.onclick = () => {
+
+                disableDevice(device.id);
+            };
+
+            actions.appendChild(disableButton);
+        }
+
+        row.appendChild(actions);
+
+        $("deviceTable").appendChild(row);
+    }
+}
+
+
+function renderIncidents(incidents) {
+
+    $("alerts").textContent =
+        incidents.filter(
+            i => i.status === "Open"
+        ).length;
+
+    $("incidentTable").replaceChildren();
+
+    for (const incident of incidents) {
+
+        const row =
+            document.createElement("tr");
+
+        row.append(
+
+            cell(incident.id),
+
+            cell(incident.device_name),
+
+            cell(incident.title),
+
+            cell(incident.evidence),
+
+            cell(
+
+                incident.status,
+
+                statusColor(incident.status)
+
+            ),
+
+            cell(dateTime(incident.created))
+
+        );
+
+        $("incidentTable").appendChild(row);
+    }
+}
+
+
+async function loadProfile() {
+
+    const user = await api("/api/auth/me");
+
+    currentRole = user.role;
+
+    $("profile").textContent =
+        user.username + " | " + user.role;
+
+    $("registration").hidden =
+        user.role !== "admin";
+}
+
+
+async function registerDevice() {
+
+    const name = $("deviceName").value.trim();
+
+    if (!name) {
+
+        alert("Enter a device name.");
+
+        return;
+    }
+
+    $("registerButton").disabled = true;
+
+    hideCredentials();
+
+    try {
+
+        const result = await api(
+
+            "/api/devices/register",
+
+            {name: name}
+
+        );
+
+        $("credentials").hidden = false;
+
+        $("credentialOutput").textContent =
+
+            "Server: " + location.origin + "\n" +
+
+            "Device ID: " + result.device_id + "\n" +
+
+            "Device Token: " + result.token;
+
+        $("registerMessage").textContent =
+            "Device registered successfully.";
+
+        $("registerMessage").className = "green";
+
+        $("deviceName").value = "";
+
+        await refresh();
+
+    } catch (error) {
+
+        $("registerMessage").textContent =
+            error.message;
+
+        $("registerMessage").className = "red";
+
+    } finally {
+
+        $("registerButton").disabled = false;
+    }
+}
+
+
+function hideCredentials() {
+
+    $("credentialOutput").textContent = "";
+
+    $("credentials").hidden = true;
+}
+
+
+async function disableDevice(id) {
+
+    if (!confirm(
+
+        "Disable this device and revoke its token?"
+
+    )) {
+
+        return;
+    }
+
+    try {
+
+        await api(
+
+            "/api/devices/" + id + "/disable",
+
+            {}
+
+        );
+
+        await refresh();
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+
+function drawHistory() {
+
+    const canvas = $("historyChart");
+
+    const width = canvas.clientWidth;
+
+    const height = 300;
+
+    const ratio = window.devicePixelRatio || 1;
+
+    canvas.width = width * ratio;
+
+    canvas.height = height * ratio;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.scale(ratio, ratio);
+
+    const left = 45;
+
+    const right = 15;
+
+    const top = 15;
+
+    const bottom = 30;
+
+    const plotWidth = width - left - right;
+
+    const plotHeight = height - top - bottom;
+
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.font = "12px system-ui";
+
+    if (!historyData.length) {
+
+        ctx.fillStyle = "#94a3b8";
+
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+
+            "No monitoring history available",
+
+            width / 2,
+
+            height / 2
+
+        );
+
+        return;
+    }
+
+    for (let value = 0; value <= 100; value += 25) {
+
+        const y = top + plotHeight -
+
+                  value / 100 * plotHeight;
+
+        ctx.strokeStyle = "#334155";
+
+        ctx.beginPath();
+
+        ctx.moveTo(left, y);
+
+        ctx.lineTo(width - right, y);
+
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+
+        ctx.textAlign = "right";
+
+        ctx.fillText(
+
+            value + "%",
+
+            left - 5,
+
+            y + 4
+
+        );
+    }
+
+    const first = historyData[0].timestamp;
+
+    const last = historyData[
+        historyData.length - 1
+    ].timestamp;
+
+    const range = Math.max(1, last - first);
+
+    const series = [
+
+        ["cpu", "#38bdf8"],
+
+        ["ram", "#22c55e"],
+
+        ["disk", "#f59e0b"]
+
+    ];
+
+    for (const [key, color] of series) {
+
+        ctx.strokeStyle = color;
+
+        ctx.fillStyle = color;
+
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        let started = false;
+
+        const points = [];
+
+        for (const item of historyData) {
+
+            if (item[key] == null) {
+
+                started = false;
+
+                continue;
+            }
+
+            const x = left +
+
+                (item.timestamp - first) /
+
+                range * plotWidth;
+
+            const y = top + plotHeight -
+
+                item[key] / 100 * plotHeight;
+
+            points.push([x, y]);
+
+            if (!started) {
+
+                ctx.moveTo(x, y);
+
+                started = true;
+
+            } else {
+
+                ctx.lineTo(x, y);
+            }
+        }
+
+        ctx.stroke();
+
+        for (const [x, y] of points) {
+
+            ctx.beginPath();
+
+            ctx.arc(x, y, 2, 0, Math.PI * 2);
+
+            ctx.fill();
+        }
+    }
+
+    ctx.fillStyle = "#94a3b8";
+
+    ctx.textAlign = "left";
+
+    ctx.fillText(
+
+        new Date(first * 1000)
+            .toLocaleTimeString(),
+
+        left,
+
+        height - 8
+
+    );
+
+    ctx.textAlign = "right";
+
+    ctx.fillText(
+
+        new Date(last * 1000)
+            .toLocaleTimeString(),
+
+        width - right,
+
+        height - 8
+
+    );
+}
+
+
+async function loadHistory() {
+
+    if (!selectedDevice) return;
+
+    const deviceId = selectedDevice;
+
+    const deviceName = selectedName;
+
+    try {
+
+        const data = await api(
+
+            "/api/devices/" +
+
+            deviceId +
+
+            "/history?hours=24"
+
+        );
+
+        if (selectedDevice !== deviceId) return;
+
+        historyData = data;
+
+        $("historyTitle").textContent =
+
+            deviceName + " — Performance History";
+
+        $("historyInfo").textContent =
+
+            "Last 24 hours | Chart points: " +
+
+            historyData.length;
+
+        drawHistory();
+
+    } catch (error) {
+
+        $("historyInfo").textContent =
+            error.message;
+    }
+}
+
+
+async function refresh() {
+
+    if (refreshing) return;
+
+    refreshing = true;
+
+    try {
+
+        const [devices, incidents] =
+            await Promise.all([
+
+                api("/api/devices"),
+
+                api("/api/devices/incidents")
+
+            ]);
+
+        renderDevices(devices);
+
+        renderIncidents(incidents);
+
+        $("status").textContent =
+
+            "Last updated: " +
+
+            new Date().toLocaleTimeString();
+
+        $("status").className = "green";
+
+        await loadHistory();
+
+    } catch (error) {
+
+        $("status").textContent = error.message;
+
+        $("status").className = "red";
+
+    } finally {
+
+        refreshing = false;
+    }
+}
+
+
+async function logout() {
+
+    try {
+
+        hideCredentials();
+
+        await api("/api/auth/logout", {});
+
+        location.href = "/login";
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+
+async function initialize() {
+
+    try {
+
+        await loadProfile();
+
+        await refresh();
+
+        setInterval(refresh, 5000);
+
+    } catch (error) {
+
+        $("status").textContent = error.message;
+    }
+}
+
+
+window.addEventListener(
+    "resize",
+    drawHistory
+);
+
+initialize();
+
+</script>
+
+</body>
+</html>

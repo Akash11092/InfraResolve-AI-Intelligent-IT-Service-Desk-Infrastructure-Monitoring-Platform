@@ -1,0 +1,204 @@
+
+TITLE: High Disk Utilization
+CATEGORY: disk
+
+Symptoms:
+Disk usage exceeds 90 percent.
+Applications become slow.
+Windows reports insufficient storage.
+
+Investigation:
+Check available disk capacity.
+Identify large files and folders.
+Inspect Downloads, Documents and temporary storage.
+Determine whether storage usage is increasing.
+
+Resolution:
+Review unnecessary personal files.
+Use Windows Storage Sense or Disk Cleanup.
+Move approved large files to another storage device.
+Never delete unknown Windows system files.
+
+Verification:
+Recheck disk utilization.
+Confirm that available storage has increased.
+Verify that applications remain functional.
+
+---
+
+TITLE: High CPU Utilization
+CATEGORY: cpu
+
+Symptoms:
+CPU utilization remains above 85 percent.
+Applications respond slowly.
+System performance decreases.
+
+Investigation:
+Identify processes consuming CPU resources.
+Check whether utilization is sustained.
+Inspect recent application activity.
+Review Windows Event Logs if necessary.
+
+Resolution:
+Close unnecessary applications after user approval.
+Investigate abnormal background processes.
+Update affected applications.
+Do not terminate critical Windows processes.
+
+Verification:
+Monitor CPU utilization again.
+Confirm normal application responsiveness.
+
+---
+
+TITLE: High Memory Utilization
+CATEGORY: ram
+
+Symptoms:
+RAM utilization exceeds 85 percent.
+Applications freeze or become slow.
+Excessive paging may occur.
+
+Investigation:
+Identify top memory-consuming processes.
+Check available physical memory.
+Determine whether memory usage increases over time.
+
+Resolution:
+Close unused applications.
+Investigate possible memory leaks.
+Restart affected applications after approval.
+Consider additional RAM if consistently required.
+
+Verification:
+Recheck RAM utilization.
+Confirm that affected applications operate normally.
+
+---
+
+TITLE: DNS Resolution Failure
+CATEGORY: dns
+
+Symptoms:
+Websites fail to open by domain name.
+DNS lookup fails.
+Network connection may otherwise be available.
+
+Investigation:
+Check DNS resolution.
+Check network connectivity.
+Review configured DNS settings.
+Compare DNS failures across applications.
+
+Resolution:
+Verify the network connection.
+Request administrator approval to flush DNS cache.
+Investigate DNS server configuration.
+Do not modify DNS settings without authorization.
+
+Verification:
+Repeat DNS resolution.
+Check TCP connectivity and HTTP availability.
+
+---
+
+TITLE: TCP Connection Failure
+CATEGORY: tcp
+
+Symptoms:
+Connection to a remote service fails.
+TCP port 443 is unreachable.
+Applications cannot establish secure connections.
+
+Investigation:
+Check DNS resolution.
+Test connectivity to the configured host.
+Review firewall and proxy settings.
+Determine whether the remote service is available.
+
+Resolution:
+Restore approved network connectivity.
+Contact the network administrator.
+Do not disable security controls.
+
+Verification:
+Repeat TCP connectivity tests.
+Confirm HTTP service availability.
+
+---
+
+TITLE: HTTP Application Failure
+CATEGORY: http
+
+Symptoms:
+HTTP requests return server errors.
+Applications return HTTP 500 or 503.
+Web services become unavailable.
+
+Investigation:
+Check DNS resolution and TCP connectivity.
+Inspect HTTP response codes.
+Measure response latency.
+Review application and system logs.
+
+Resolution:
+Identify the affected service.
+Investigate application dependencies.
+Request authorized service recovery.
+Escalate persistent server-side failures.
+
+Verification:
+Repeat HTTP requests.
+Confirm successful response codes.
+Monitor response latency.
+
+---
+
+TITLE: Windows Service Failure
+CATEGORY: service
+
+Symptoms:
+Required Windows service is stopped.
+Dependent applications fail.
+Windows Event Logs contain service errors.
+
+Investigation:
+Inspect Windows service status.
+Check service startup configuration.
+Review recent Windows System Event Logs.
+Identify dependencies and permission issues.
+
+Resolution:
+Confirm whether the service should be running.
+Request approval before restarting services.
+Investigate recurring service failures.
+
+Verification:
+Recheck service status.
+Confirm dependent applications are functional.
+
+---
+
+TITLE: General Application Troubleshooting
+CATEGORY: general
+
+Symptoms:
+Unexpected application errors.
+Application crashes.
+Slow or inconsistent performance.
+
+Investigation:
+Collect the reported symptoms.
+Inspect CPU, memory and storage utilization.
+Check network connectivity.
+Review relevant application and system logs.
+
+Resolution:
+Identify the affected component.
+Recommend actions based on collected evidence.
+Escalate unresolved issues to the appropriate team.
+
+Verification:
+Reproduce the original problem.
+Confirm that the reported symptoms are resolved.

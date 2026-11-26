@@ -1,0 +1,937 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ResolveOps AI | Troubleshooting Agent</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    background: #141e30;
+    padding: 22px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+h1 {
+    color: #38bdf8;
+    margin: 0;
+}
+
+h2 {
+    font-size: 19px;
+}
+
+main {
+    max-width: 1300px;
+    margin: auto;
+    padding: 24px;
+}
+
+section {
+    background: #141e30;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+textarea {
+    width: 100%;
+    min-height: 110px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    color: white;
+    padding: 15px;
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+}
+
+button {
+    background: #38bdf8;
+    color: #071322;
+    padding: 12px 17px;
+    border: none;
+    border-radius: 7px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.secondary {
+    background: #25364e;
+    color: #e2e8f0;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #080e1a;
+    padding: 18px;
+    border-radius: 8px;
+    max-height: 500px;
+    overflow: auto;
+    color: #a5f3fc;
+    line-height: 1.6;
+}
+
+.muted {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.green {
+    color: #22c55e;
+}
+
+.yellow {
+    color: #f59e0b;
+}
+
+.red {
+    color: #ef4444;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.metric {
+    background: #1b2940;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.metric-value {
+    color: #38bdf8;
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.document {
+    padding: 15px;
+    margin: 10px 0;
+    background: #1b2940;
+    border-radius: 8px;
+}
+
+.history-row {
+    border-bottom: 1px solid #334155;
+    padding: 12px 0;
+    overflow-wrap: anywhere;
+}
+
+details {
+    margin-top: 10px;
+}
+
+summary {
+    cursor: pointer;
+}
+
+@media(max-width:700px) {
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    main {
+        padding: 12px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <p class="muted">
+            Agentic Troubleshooting & Semantic RAG
+        </p>
+
+        <p id="profile" class="muted"></p>
+
+    </div>
+
+    <div>
+
+        <button onclick="location.href='/'">
+            Dashboard
+        </button>
+
+        <button onclick="location.href='/analytics'">
+            Analytics
+        </button>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+<main>
+
+<section>
+
+    <h2>AI Troubleshooting Agent</h2>
+
+    <p class="muted">
+
+        Describe a technical problem.
+        The agent will select diagnostic tools,
+        collect live evidence and retrieve
+        relevant troubleshooting knowledge.
+
+    </p>
+
+    <textarea
+        id="query"
+        maxlength="2000"
+        placeholder="Example: My computer is running slowly and disk usage is very high."></textarea>
+
+    <button
+        id="investigateButton"
+        onclick="investigate()">
+
+        Start AI Investigation
+
+    </button>
+
+    <p id="status" class="muted">Ready</p>
+
+    <h3>Quick Investigation</h3>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate high disk usage and available storage')">
+
+        Disk Problem
+
+    </button>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate high CPU utilization')">
+
+        CPU Problem
+
+    </button>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate high RAM memory utilization')">
+
+        Memory Problem
+
+    </button>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate DNS resolution failure')">
+
+        DNS Problem
+
+    </button>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate HTTP application failure')">
+
+        HTTP Problem
+
+    </button>
+
+    <button class="secondary"
+        onclick="setQuery('Investigate Windows service failure')">
+
+        Service Problem
+
+    </button>
+
+</section>
+
+<section>
+
+    <h2>Knowledge Base Status</h2>
+
+    <div class="grid">
+
+        <div class="metric">
+
+            <div class="muted">
+                Embedding Model
+            </div>
+
+            <div class="metric-value"
+                 id="model">--</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">
+                Indexed Documents
+            </div>
+
+            <div class="metric-value"
+                 id="documents">--</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">
+                Knowledge Engine
+            </div>
+
+            <div class="metric-value"
+                 id="engineStatus">--</div>
+
+        </div>
+
+    </div>
+
+    <button id="reindexButton"
+            onclick="reindex()"
+            hidden>
+
+        Rebuild Knowledge Index
+
+    </button>
+
+</section>
+
+<section>
+
+    <h2>Investigation Summary</h2>
+
+    <div class="grid">
+
+        <div class="metric">
+
+            <div class="muted">Category</div>
+
+            <div class="metric-value"
+                 id="category">--</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">Tools Executed</div>
+
+            <div class="metric-value"
+                 id="toolCount">--</div>
+
+        </div>
+
+        <div class="metric">
+
+            <div class="muted">Execution Time</div>
+
+            <div class="metric-value"
+                 id="duration">--</div>
+
+        </div>
+
+    </div>
+
+    <h3>Confirmed Finding</h3>
+
+    <p id="finding">
+
+        No investigation performed.
+
+    </p>
+
+    <h3>AI Recommendation</h3>
+
+    <pre id="recommendation">Waiting for investigation...</pre>
+
+    <p class="yellow">
+
+        Human review required.
+        No automatic remediation is performed.
+
+    </p>
+
+</section>
+
+<section>
+
+    <h2>Agent Tool Execution</h2>
+
+    <div id="tools">
+
+        No tools executed.
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Retrieved Knowledge Sources</h2>
+
+    <div id="sources">
+
+        No documents retrieved.
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Investigation History</h2>
+
+    <button onclick="loadHistory()">
+
+        Refresh History
+
+    </button>
+
+    <div id="history">
+
+        Loading...
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Complete Investigation Report</h2>
+
+    <button onclick="downloadReport()">
+
+        Download JSON Report
+
+    </button>
+
+    <pre id="rawReport">No report available.</pre>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let lastReport = null;
+
+let running = false;
+
+
+async function api(url, body) {
+
+    const response = await fetch(
+
+        url,
+
+        body === undefined
+
+        ? {cache: "no-store"}
+
+        : {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(body)
+        }
+    );
+
+    if (response.status === 401) {
+
+        location.href = "/login";
+
+        throw Error("Session expired");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw Error(
+            typeof data.detail === "string"
+            ? data.detail
+            : "Request failed"
+        );
+    }
+
+    return data;
+}
+
+
+function setQuery(text) {
+
+    $("query").value = text;
+}
+
+
+async function loadProfile() {
+
+    try {
+
+        const user = await api("/api/auth/me");
+
+        $("profile").textContent =
+            user.username + " | " + user.role;
+
+        $("reindexButton").hidden =
+            user.role !== "admin";
+
+    } catch (error) {
+
+        $("profile").textContent =
+            error.message;
+    }
+}
+
+
+async function loadKnowledge() {
+
+    try {
+
+        const data = await api(
+            "/api/agent/knowledge"
+        );
+
+        $("model").textContent = data.model;
+
+        $("documents").textContent =
+            data.indexed_documents;
+
+        $("engineStatus").textContent =
+            data.loaded ? "Loaded" : "Not loaded";
+
+    } catch (error) {
+
+        $("status").textContent =
+            error.message;
+    }
+}
+
+
+async function reindex() {
+
+    if (running) return;
+
+    running = true;
+
+    $("reindexButton").disabled = true;
+
+    $("investigateButton").disabled = true;
+
+    $("status").textContent =
+        "Loading embedding model and indexing documents. " +
+        "First-time download may take several minutes.";
+
+    try {
+
+        const result = await api(
+            "/api/agent/reindex",
+            {}
+        );
+
+        $("status").textContent =
+            result.message;
+
+        $("status").className = "green";
+
+        await loadKnowledge();
+
+    } catch (error) {
+
+        $("status").textContent =
+            error.message;
+
+        $("status").className = "red";
+
+    } finally {
+
+        running = false;
+
+        $("reindexButton").disabled = false;
+
+        $("investigateButton").disabled = false;
+    }
+}
+
+
+function renderReport(report) {
+
+    lastReport = report;
+
+    $("category").textContent =
+        report.category.toUpperCase();
+
+    $("toolCount").textContent =
+        report.tool_results.length;
+
+    $("duration").textContent =
+        report.duration_seconds + " sec";
+
+    $("finding").textContent =
+        report.confirmed_finding;
+
+    const analysis = report.ai_analysis;
+
+    $("recommendation").textContent =
+
+        "Mode: " + analysis.mode + "\n\n" +
+
+        (
+            analysis.recommendation ||
+            analysis.message ||
+            ""
+        ) +
+
+        (
+            analysis.knowledge_guidance
+
+            ? "\n\n" +
+              analysis.knowledge_guidance.map(
+                  item => item.content
+              ).join("\n\n")
+
+            : ""
+        );
+
+    $("tools").replaceChildren();
+
+    for (const tool of report.tool_results) {
+
+        const box = document.createElement("div");
+
+        box.className = "document";
+
+        const heading = document.createElement("strong");
+
+        heading.textContent =
+            tool.tool + " | " +
+            tool.status + " | " +
+            tool.duration_seconds + " sec";
+
+        heading.className =
+            tool.status === "completed"
+            ? "green"
+            : "red";
+
+        const details =
+            document.createElement("details");
+
+        const summary =
+            document.createElement("summary");
+
+        summary.textContent =
+            "View actual diagnostic evidence";
+
+        const pre = document.createElement("pre");
+
+        pre.textContent =
+            JSON.stringify(
+                tool.result,
+                null,
+                2
+            );
+
+        details.append(summary, pre);
+
+        box.append(heading, details);
+
+        $("tools").appendChild(box);
+    }
+
+    $("sources").replaceChildren();
+
+    if (report.retrieval_error) {
+
+        $("sources").textContent =
+            report.retrieval_error;
+    }
+
+    for (const source of report.retrieved_knowledge) {
+
+        const box = document.createElement("div");
+
+        box.className = "document";
+
+        const title =
+            document.createElement("h3");
+
+        title.textContent = source.title;
+
+        const meta =
+            document.createElement("p");
+
+        meta.className = "muted";
+
+        meta.textContent =
+            source.id +
+            " | Cosine similarity: " +
+            source.similarity;
+
+        const pre = document.createElement("pre");
+
+        pre.textContent = source.content;
+
+        box.append(title, meta, pre);
+
+        $("sources").appendChild(box);
+    }
+
+    $("rawReport").textContent =
+        JSON.stringify(report, null, 2);
+}
+
+
+async function investigate() {
+
+    if (running) return;
+
+    const query = $("query").value.trim();
+
+    if (query.length < 3) {
+
+        alert("Describe the technical problem.");
+
+        return;
+    }
+
+    running = true;
+
+    $("investigateButton").disabled = true;
+
+    $("reindexButton").disabled = true;
+
+    $("status").className = "yellow";
+
+    $("status").textContent =
+        "Collecting live evidence and retrieving knowledge...";
+
+    try {
+
+        const report = await api(
+
+            "/api/agent/investigate",
+
+            {query: query}
+        );
+
+        renderReport(report);
+
+        $("status").textContent =
+            "Investigation completed. Review findings.";
+
+        $("status").className = "green";
+
+        await loadHistory();
+
+        await loadKnowledge();
+
+    } catch (error) {
+
+        $("status").textContent =
+            error.message;
+
+        $("status").className = "red";
+
+    } finally {
+
+        running = false;
+
+        $("investigateButton").disabled = false;
+
+        $("reindexButton").disabled = false;
+    }
+}
+
+
+async function loadHistory() {
+
+    try {
+
+        const history = await api(
+            "/api/agent/history"
+        );
+
+        $("history").replaceChildren();
+
+        if (!history.length) {
+
+            $("history").textContent =
+                "No investigations recorded.";
+
+            return;
+        }
+
+        for (const item of history) {
+
+            const row =
+                document.createElement("div");
+
+            row.className = "history-row";
+
+            const title =
+                document.createElement("p");
+
+            title.textContent =
+                "#" + item.id +
+                " | " + item.query;
+
+            const meta =
+                document.createElement("p");
+
+            meta.className = "muted";
+
+            meta.textContent =
+                item.username +
+                " | " + item.category +
+                " | " +
+                new Date(
+                    item.created * 1000
+                ).toLocaleString();
+
+            const button =
+                document.createElement("button");
+
+            button.textContent = "View Report";
+
+            button.onclick = async () => {
+
+                try {
+
+                    const report = await api(
+                        "/api/agent/history/" +
+                        item.id
+                    );
+
+                    renderReport(report);
+
+                } catch (error) {
+
+                    alert(error.message);
+                }
+            };
+
+            row.append(title, meta, button);
+
+            $("history").appendChild(row);
+        }
+
+    } catch (error) {
+
+        $("history").textContent =
+            error.message;
+    }
+}
+
+
+function downloadReport() {
+
+    if (!lastReport) {
+
+        alert("No report available.");
+
+        return;
+    }
+
+    const blob = new Blob(
+
+        [
+            JSON.stringify(
+                lastReport,
+                null,
+                2
+            )
+        ],
+
+        {type: "application/json"}
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "ResolveOps_Agent_Report_" +
+        lastReport.run_id +
+        ".json";
+
+    link.click();
+
+    setTimeout(
+        () => URL.revokeObjectURL(url),
+        1000
+    );
+}
+
+
+async function logout() {
+
+    try {
+
+        await api("/api/auth/logout", {});
+
+        location.href = "/login";
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+
+loadProfile();
+
+loadKnowledge();
+
+loadHistory();
+
+</script>
+
+</body>
+</html>

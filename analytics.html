@@ -1,0 +1,728 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ResolveOps AI | Analytics</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    background: #141e30;
+    padding: 20px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+h1 {
+    color: #38bdf8;
+    margin: 0;
+}
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 24px;
+}
+
+section {
+    background: #141e30;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.metric {
+    background: #1b2940;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #38bdf8;
+    margin-top: 10px;
+}
+
+.muted {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+button, select {
+    padding: 11px 15px;
+    border-radius: 7px;
+    border: none;
+    margin: 4px;
+    cursor: pointer;
+}
+
+button {
+    background: #38bdf8;
+    font-weight: bold;
+}
+
+select {
+    background: #25364e;
+    color: white;
+}
+
+canvas {
+    width: 100%;
+    height: 280px;
+    display: block;
+}
+
+.bar-row {
+    margin: 16px 0;
+}
+
+.bar-track {
+    height: 10px;
+    background: #334155;
+    border-radius: 8px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: #38bdf8;
+}
+
+#error {
+    color: #f87171;
+}
+
+@media(max-width: 800px) {
+    .grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 500px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <p class="muted">
+            Infrastructure Performance Analytics
+        </p>
+
+    </div>
+
+    <div>
+
+        <button onclick="location.href='/'">
+            Dashboard
+        </button>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+<main>
+
+<section>
+
+    <h2>Monitoring Period</h2>
+
+    <select id="hours" onchange="loadAnalytics()">
+
+        <option value="1">Last 1 hour</option>
+
+        <option value="6">Last 6 hours</option>
+
+        <option value="24" selected>
+            Last 24 hours
+        </option>
+
+        <option value="168">Last 7 days</option>
+
+        <option value="720">Last 30 days</option>
+
+    </select>
+
+    <button onclick="loadAnalytics()">
+        Refresh
+    </button>
+
+    <button onclick="exportReport()">
+        Export CSV
+    </button>
+
+    <p id="sampleCount" class="muted"></p>
+
+    <p id="error"></p>
+
+</section>
+
+<section>
+
+    <h2>Performance Summary</h2>
+
+    <div class="grid" id="performance"></div>
+
+</section>
+
+<section>
+
+    <h2>CPU Utilization History</h2>
+
+    <canvas id="cpuChart"></canvas>
+
+</section>
+
+<section>
+
+    <h2>Memory Utilization History</h2>
+
+    <canvas id="ramChart"></canvas>
+
+</section>
+
+<section>
+
+    <h2>Disk Utilization History</h2>
+
+    <canvas id="diskChart"></canvas>
+
+</section>
+
+<section>
+
+    <h2>HTTP Response Time History</h2>
+
+    <canvas id="responseChart"></canvas>
+
+</section>
+
+<section>
+
+    <h2>Incident Summary — All Time</h2>
+
+    <div class="grid" id="incidentSummary"></div>
+
+</section>
+
+<section>
+
+    <h2>Incident Categories — All Time</h2>
+
+    <div id="categories"></div>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let historyData = [];
+let loading = false;
+
+
+async function api(url, body) {
+
+    const options = body === undefined
+
+        ? {cache: "no-store"}
+
+        : {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        };
+
+    const response = await fetch(url, options);
+
+    if (response.status === 401) {
+
+        location.href = "/login";
+
+        throw Error("Session expired");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw Error(
+            data.detail || "Request failed"
+        );
+    }
+
+    return data;
+}
+
+
+function card(label, value, suffix = "") {
+
+    const box = document.createElement("div");
+
+    box.className = "metric";
+
+    const name = document.createElement("div");
+
+    name.className = "muted";
+
+    name.textContent = label;
+
+    const number = document.createElement("div");
+
+    number.className = "value";
+
+    number.textContent =
+        value === null || value === undefined
+
+        ? "--"
+
+        : value + suffix;
+
+    box.append(name, number);
+
+    return box;
+}
+
+
+function drawChart(id, data, key, color, fixedMax) {
+
+    const canvas = $(id);
+
+    const ratio = window.devicePixelRatio || 1;
+
+    const width = canvas.clientWidth;
+
+    const height = 280;
+
+    canvas.width = width * ratio;
+
+    canvas.height = height * ratio;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.scale(ratio, ratio);
+
+    const left = 55;
+    const right = 20;
+    const top = 20;
+    const bottom = 40;
+
+    const plotWidth = width - left - right;
+
+    const plotHeight = height - top - bottom;
+
+    const points = data.filter(
+        d => d[key] !== null &&
+             d[key] !== undefined &&
+             Number.isFinite(Number(d[key]))
+    );
+
+    ctx.clearRect(0, 0, width, height);
+
+    ctx.font = "12px system-ui";
+
+    if (!points.length) {
+
+        ctx.fillStyle = "#94a3b8";
+
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            "Waiting for actual monitoring data...",
+            width / 2,
+            height / 2
+        );
+
+        return;
+    }
+
+    const maximum = fixedMax || Math.max(
+        100,
+        ...points.map(d => Number(d[key])) 
+    ) * 1.1;
+
+    const firstTime = data[0].timestamp;
+
+    const lastTime = data[data.length - 1].timestamp;
+
+    const timeRange = Math.max(
+        1, lastTime - firstTime
+    );
+
+    function x(timestamp) {
+
+        return left +
+            (timestamp - firstTime) /
+            timeRange * plotWidth;
+    }
+
+    function y(value) {
+
+        return top + plotHeight -
+            value / maximum * plotHeight;
+    }
+
+    ctx.textAlign = "right";
+
+    for (let i = 0; i <= 4; i++) {
+
+        const value = maximum * i / 4;
+
+        const position = y(value);
+
+        ctx.strokeStyle = "#334155";
+
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+
+        ctx.moveTo(left, position);
+
+        ctx.lineTo(width - right, position);
+
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+
+        ctx.fillText(
+            value.toFixed(0),
+            left - 8,
+            position + 4
+        );
+    }
+
+    ctx.strokeStyle = color;
+
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    let started = false;
+
+    for (const point of data) {
+
+        if (
+            point[key] === null ||
+            point[key] === undefined
+        ) {
+
+            started = false;
+
+            continue;
+        }
+
+        const px = x(point.timestamp);
+
+        const py = y(point[key]);
+
+        if (!started) {
+
+            ctx.moveTo(px, py);
+
+            started = true;
+
+        } else {
+
+            ctx.lineTo(px, py);
+        }
+    }
+
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+
+    for (const point of points) {
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x(point.timestamp),
+            y(point[key]),
+            2,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "#94a3b8";
+
+    ctx.textAlign = "left";
+
+    ctx.fillText(
+        new Date(firstTime * 1000)
+            .toLocaleString(),
+        left,
+        height - 10
+    );
+
+    ctx.textAlign = "right";
+
+    ctx.fillText(
+        new Date(lastTime * 1000)
+            .toLocaleString(),
+        width - right,
+        height - 10
+    );
+}
+
+
+function renderCharts() {
+
+    drawChart(
+        "cpuChart",
+        historyData,
+        "cpu",
+        "#38bdf8",
+        100
+    );
+
+    drawChart(
+        "ramChart",
+        historyData,
+        "ram",
+        "#22c55e",
+        100
+    );
+
+    drawChart(
+        "diskChart",
+        historyData,
+        "disk",
+        "#f59e0b",
+        100
+    );
+
+    drawChart(
+        "responseChart",
+        historyData,
+        "response_ms",
+        "#a78bfa"
+    );
+}
+
+
+function renderCategories(categories) {
+
+    $("categories").replaceChildren();
+
+    if (!categories.length) {
+
+        $("categories").textContent =
+            "No incidents recorded.";
+
+        return;
+    }
+
+    const max = Math.max(
+        ...categories.map(c => c.total)
+    );
+
+    for (const item of categories) {
+
+        const row = document.createElement("div");
+
+        row.className = "bar-row";
+
+        const label = document.createElement("div");
+
+        label.textContent =
+            item.category.toUpperCase() +
+            " — " + item.total;
+
+        const track = document.createElement("div");
+
+        track.className = "bar-track";
+
+        const fill = document.createElement("div");
+
+        fill.className = "bar-fill";
+
+        fill.style.width =
+            item.total / max * 100 + "%";
+
+        track.appendChild(fill);
+
+        row.append(label, track);
+
+        $("categories").appendChild(row);
+    }
+}
+
+
+async function loadAnalytics() {
+
+    if (loading) return;
+
+    loading = true;
+
+    $("error").textContent = "";
+
+    const hours = $("hours").value;
+
+    try {
+
+        const [history, perf, incidents] =
+            await Promise.all([
+
+                api(
+                    "/api/analytics/history?hours=" +
+                    hours
+                ),
+
+                api(
+                    "/api/analytics/performance?hours=" +
+                    hours
+                ),
+
+                api("/api/analytics/incidents")
+            ]);
+
+        historyData = history;
+
+        $("sampleCount").textContent =
+            "Actual stored readings: " +
+            perf.total_samples;
+
+        $("performance").replaceChildren(
+
+            card("Average CPU", perf.avg_cpu, "%"),
+
+            card("Peak CPU", perf.peak_cpu, "%"),
+
+            card("Average RAM", perf.avg_ram, "%"),
+
+            card("Peak RAM", perf.peak_ram, "%"),
+
+            card("Average Disk", perf.avg_disk, "%"),
+
+            card("Peak Disk", perf.peak_disk, "%"),
+
+            card(
+                "Average Response",
+                perf.avg_response_ms,
+                " ms"
+            ),
+
+            card(
+                "HTTP Check Success Rate",
+                perf.http_success_rate,
+                "%"
+            )
+        );
+
+        $("incidentSummary").replaceChildren(
+
+            card("Total Incidents", incidents.total),
+
+            card("Active", incidents.active),
+
+            card("Resolved", incidents.resolved),
+
+            card(
+                "Active SLA Breaches",
+                incidents.active_sla_breaches
+            ),
+
+            card(
+                "Resolution Rate",
+                incidents.resolution_rate,
+                "%"
+            )
+        );
+
+        renderCharts();
+
+        renderCategories(incidents.categories);
+
+    } catch (error) {
+
+        $("error").textContent = error.message;
+
+    } finally {
+
+        loading = false;
+    }
+}
+
+
+function exportReport() {
+
+    location.href =
+        "/api/analytics/export?hours=" +
+        $("hours").value;
+}
+
+
+async function logout() {
+
+    try {
+
+        await api("/api/auth/logout", {});
+
+        location.href = "/login";
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+
+window.addEventListener(
+    "resize", renderCharts
+);
+
+loadAnalytics();
+
+setInterval(loadAnalytics, 15000);
+
+</script>
+
+</body>
+</html>

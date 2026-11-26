@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ResolveOps AI | Administration</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    background: #141e30;
+    padding: 20px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+h1 {
+    color: #38bdf8;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 25px;
+}
+
+section {
+    background: #141e30;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 14px;
+    background: #0b1120;
+    color: white;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    font: inherit;
+}
+
+button {
+    background: #38bdf8;
+    color: #071322;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 14px;
+    border-bottom: 1px solid #334155;
+}
+
+th {
+    color: #94a3b8;
+}
+
+.green {
+    color: #22c55e;
+}
+
+.red {
+    color: #ef4444;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 450px;
+    overflow: auto;
+    background: #080e1a;
+    padding: 18px;
+    border-radius: 8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <p id="profile">
+            Administrator Console
+        </p>
+
+    </div>
+
+    <div>
+
+        <button onclick="location.href='/'">
+            Dashboard
+        </button>
+
+        <button onclick="location.href='/analytics'">
+            Analytics
+        </button>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+<main>
+
+<section>
+
+    <h2>Create User Account</h2>
+
+    <form id="userForm">
+
+        <label>Username</label>
+
+        <input id="username"
+               maxlength="80"
+               autocomplete="off"
+               required>
+
+        <label>Password</label>
+
+        <input id="password"
+               type="password"
+               minlength="12"
+               maxlength="128"
+               autocomplete="new-password"
+               required
+               placeholder="Minimum 12 characters">
+
+        <label>Role</label>
+
+        <select id="role">
+
+            <option value="employee">
+                Employee
+            </option>
+
+            <option value="engineer">
+                Support Engineer
+            </option>
+
+            <option value="admin">
+                Administrator
+            </option>
+
+        </select>
+
+        <button id="createButton" type="submit">
+
+            Create User
+
+        </button>
+
+    </form>
+
+    <p id="message"></p>
+
+</section>
+
+<section>
+
+    <h2>Registered Users</h2>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody id="users"></tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Security & System Audit Logs</h2>
+
+    <button onclick="loadAudit()">
+
+        Refresh Audit Logs
+
+    </button>
+
+    <pre id="audit">Loading audit logs...</pre>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+
+async function api(url, body) {
+
+    const response = await fetch(
+
+        url,
+
+        body === undefined
+
+        ? {cache: "no-store"}
+
+        : {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        }
+    );
+
+    if (response.status === 401) {
+
+        location.href = "/login";
+
+        throw Error("Session expired");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw Error(
+            typeof data.detail === "string"
+            ? data.detail
+            : "Request failed"
+        );
+    }
+
+    return data;
+}
+
+
+async function loadProfile() {
+
+    try {
+
+        const user = await api("/api/auth/me");
+
+        if (user.role !== "admin") {
+
+            location.href = "/";
+
+            return;
+        }
+
+        $("profile").textContent =
+            user.username + " | Administrator";
+
+    } catch (error) {
+
+        $("profile").textContent =
+            error.message;
+    }
+}
+
+
+async function loadUsers() {
+
+    try {
+
+        const users = await api(
+            "/api/admin/users"
+        );
+
+        $("users").replaceChildren();
+
+        for (const user of users) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+
+                user.id,
+
+                user.username,
+
+                user.role,
+
+                user.active ? "Active" : "Disabled",
+
+                new Date(
+                    user.created * 1000
+                ).toLocaleString()
+            ];
+
+            for (const value of values) {
+
+                const cell =
+                    document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+            }
+
+            $("users").appendChild(row);
+        }
+
+    } catch (error) {
+
+        $("message").textContent =
+            error.message;
+
+        $("message").className = "red";
+    }
+}
+
+
+$("userForm").addEventListener(
+
+    "submit",
+
+    async event => {
+
+        event.preventDefault();
+
+        $("createButton").disabled = true;
+
+        try {
+
+            const result = await api(
+
+                "/api/admin/users",
+
+                {
+                    username: $("username").value,
+                    password: $("password").value,
+                    role: $("role").value
+                }
+            );
+
+            $("message").textContent =
+                result.message;
+
+            $("message").className = "green";
+
+            $("userForm").reset();
+
+            await loadUsers();
+
+        } catch (error) {
+
+            $("message").textContent =
+                error.message;
+
+            $("message").className = "red";
+
+        } finally {
+
+            $("createButton").disabled = false;
+        }
+    }
+);
+
+
+async function loadAudit() {
+
+    try {
+
+        const logs = await api("/api/audit");
+
+        $("audit").textContent =
+            JSON.stringify(logs, null, 2);
+
+    } catch (error) {
+
+        $("audit").textContent =
+            error.message;
+    }
+}
+
+
+async function logout() {
+
+    try {
+
+        await api("/api/auth/logout", {});
+
+        location.href = "/login";
+
+    } catch (error) {
+
+        alert(error.message);
+    }
+}
+
+
+loadProfile();
+
+loadUsers();
+
+loadAudit();
+
+</script>
+
+</body>
+</html>

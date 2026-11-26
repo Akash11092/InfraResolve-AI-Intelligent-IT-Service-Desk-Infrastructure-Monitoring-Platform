@@ -1,0 +1,777 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>ResolveOps AI | Employee Portal</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    background: #141e30;
+    padding: 20px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+h1 {
+    color: #38bdf8;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px;
+}
+
+section {
+    background: #141e30;
+    border: 1px solid #29364b;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 13px;
+    margin-bottom: 12px;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    color: white;
+    font: inherit;
+}
+
+textarea {
+    min-height: 100px;
+}
+
+button {
+    background: #38bdf8;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+article {
+    border-bottom: 1px solid #334155;
+    padding: 16px 0;
+    overflow-wrap: anywhere;
+}
+
+.muted {
+    color: #94a3b8;
+}
+
+.green {
+    color: #22c55e;
+}
+
+.yellow {
+    color: #f59e0b;
+}
+
+.red {
+    color: #ef4444;
+}
+
+.device-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.metric {
+    background: #0b1120;
+    padding: 18px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+}
+
+.metric strong {
+    display: block;
+    color: #38bdf8;
+    font-size: 25px;
+    margin-top: 8px;
+}
+
+#enrollmentBox {
+    display: none;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 18px;
+}
+
+#enrollmentCode {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+    color: #38bdf8;
+    padding: 12px;
+    background: #141e30;
+    border-radius: 6px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <div>
+
+        <h1>ResolveOps AI</h1>
+
+        <p class="muted" id="profile">
+            Employee Support Portal
+        </p>
+
+    </div>
+
+    <button onclick="logout()">
+        Logout
+    </button>
+
+</header>
+
+<main>
+
+<section>
+
+    <h2>Connect My Laptop</h2>
+
+    <p class="muted">
+        Securely connect your Windows laptop
+        to the ResolveOps AI monitoring system.
+    </p>
+
+    <p>
+        Monitoring collects CPU, memory, disk usage,
+        hostname, operating system and uptime.
+        Monitoring requires your consent.
+    </p>
+
+    <button id="connectButton"
+            onclick="connectDevice()">
+
+        Connect My Laptop
+
+    </button>
+
+    <p id="deviceMessage"></p>
+
+    <div id="enrollmentBox">
+
+        <h3>Secure Device Enrollment</h3>
+
+        <p class="muted">
+            One-time code valid for 10 minutes.
+            Keep this code private.
+        </p>
+
+        <p id="enrollmentCode"></p>
+
+        <button onclick="copyEnrollment()">
+
+            Copy Enrollment Code
+
+        </button>
+
+        <p id="expiryMessage"></p>
+
+        <p class="muted">
+            Windows agent integration is coming
+            in the next implementation stage.
+        </p>
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>My Connected Devices</h2>
+
+    <div id="devices">
+
+        Loading devices...
+
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Report a Technical Problem</h2>
+
+    <form id="incidentForm">
+
+        <input id="title"
+               maxlength="200"
+               required
+               placeholder="Issue title">
+
+        <textarea id="evidence"
+                  maxlength="5000"
+                  required
+                  placeholder="Describe your technical issue"></textarea>
+
+        <button id="submitButton"
+                type="submit">
+
+            Submit Support Ticket
+
+        </button>
+
+    </form>
+
+    <p id="message"></p>
+
+</section>
+
+<section>
+
+    <h2>My Support Tickets</h2>
+
+    <div id="tickets">
+
+        Loading tickets...
+
+    </div>
+
+</section>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let enrollmentCode = "";
+
+let enrollmentTimer = null;
+
+
+async function api(url, body) {
+
+    const response = await fetch(
+
+        url,
+
+        body === undefined
+
+        ? {cache: "no-store"}
+
+        : {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(body)
+
+        }
+
+    );
+
+    if (response.status === 401) {
+
+        window.location.href = "/login";
+
+        throw new Error("Session expired");
+
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+
+        throw new Error(
+
+            typeof data.detail === "string"
+
+            ? data.detail
+
+            : "Request failed"
+
+        );
+
+    }
+
+    return data;
+
+}
+
+
+async function loadProfile() {
+
+    try {
+
+        const user = await api("/api/auth/me");
+
+        $("profile").textContent =
+            user.username + " | " + user.role;
+
+    } catch (error) {
+
+        $("profile").textContent =
+            error.message;
+
+    }
+
+}
+
+
+async function connectDevice() {
+
+    $("connectButton").disabled = true;
+
+    try {
+
+        const result = await api(
+            "/api/employee/enrollment",
+            {}
+        );
+
+        enrollmentCode = result.enrollment_code;
+
+        $("enrollmentCode").textContent =
+            enrollmentCode;
+
+        $("enrollmentBox").style.display =
+            "block";
+
+        $("deviceMessage").textContent =
+            "Secure enrollment generated.";
+
+        $("deviceMessage").className = "green";
+
+        clearInterval(enrollmentTimer);
+
+        const expires =
+            Date.now() + result.expires_in * 1000;
+
+        function updateExpiry() {
+
+            const remaining = Math.max(
+                0,
+                Math.ceil(
+                    (expires - Date.now()) / 1000
+                )
+            );
+
+            $("expiryMessage").textContent =
+                "Expires in: " +
+                Math.floor(remaining / 60) +
+                "m " +
+                remaining % 60 +
+                "s";
+
+            if (remaining === 0) {
+
+                clearInterval(enrollmentTimer);
+
+                enrollmentCode = "";
+
+                $("enrollmentCode").textContent =
+                    "Expired. Generate a new code.";
+
+            }
+
+        }
+
+        updateExpiry();
+
+        enrollmentTimer = setInterval(
+            updateExpiry,
+            1000
+        );
+
+    } catch (error) {
+
+        $("deviceMessage").textContent =
+            error.message;
+
+        $("deviceMessage").className = "red";
+
+    } finally {
+
+        $("connectButton").disabled = false;
+
+    }
+
+}
+
+
+async function copyEnrollment() {
+
+    if (!enrollmentCode) {
+
+        alert("Generate a new enrollment code.");
+
+        return;
+
+    }
+
+    try {
+
+        await navigator.clipboard.writeText(
+            enrollmentCode
+        );
+
+        $("deviceMessage").textContent =
+            "Enrollment code copied.";
+
+    } catch {
+
+        alert("Please copy the code manually.");
+
+    }
+
+}
+
+
+function createMetric(label, value) {
+
+    const metric = document.createElement("div");
+
+    metric.className = "metric";
+
+    const title = document.createElement("span");
+
+    title.textContent = label;
+
+    const number = document.createElement("strong");
+
+    number.textContent = value;
+
+    metric.append(title, number);
+
+    return metric;
+
+}
+
+
+function percentage(value) {
+
+    return value === null || value === undefined
+
+        ? "Waiting..."
+
+        : Number(value).toFixed(1) + "%";
+
+}
+
+
+async function loadDevices() {
+
+    try {
+
+        const devices = await api(
+            "/api/employee/devices"
+        );
+
+        $("devices").replaceChildren();
+
+        if (!devices.length) {
+
+            $("devices").textContent =
+                "No devices connected yet.";
+
+            return;
+
+        }
+
+        for (const device of devices) {
+
+            const article =
+                document.createElement("article");
+
+            const title =
+                document.createElement("h3");
+
+            title.textContent = device.name;
+
+            const status =
+                document.createElement("p");
+
+            status.textContent =
+                "Status: " + device.status;
+
+            status.className =
+
+                device.status === "Online"
+
+                ? "green"
+
+                : "yellow";
+
+            const details =
+                document.createElement("p");
+
+            details.textContent =
+
+                device.id + " | " +
+
+                (device.os || "Waiting for agent");
+
+            details.className = "muted";
+
+            const grid =
+                document.createElement("div");
+
+            grid.className = "device-grid";
+
+            grid.append(
+
+                createMetric(
+                    "CPU",
+                    percentage(device.cpu)
+                ),
+
+                createMetric(
+                    "Memory",
+                    percentage(device.ram)
+                ),
+
+                createMetric(
+                    "Disk",
+                    percentage(device.disk)
+                )
+
+            );
+
+            article.append(
+                title,
+                status,
+                details,
+                grid
+            );
+
+            $("devices").appendChild(article);
+
+        }
+
+    } catch (error) {
+
+        $("devices").textContent =
+            error.message;
+
+    }
+
+}
+
+
+async function loadTickets() {
+
+    try {
+
+        const tickets = await api(
+            "/api/employee/tickets"
+        );
+
+        $("tickets").replaceChildren();
+
+        if (!tickets.length) {
+
+            $("tickets").textContent =
+                "No support tickets yet.";
+
+            return;
+
+        }
+
+        for (const ticket of tickets) {
+
+            const article =
+                document.createElement("article");
+
+            const heading =
+                document.createElement("h3");
+
+            heading.textContent =
+                ticket.title;
+
+            const details =
+                document.createElement("p");
+
+            details.textContent =
+
+                ticket.id +
+
+                " | Priority: " + ticket.priority;
+
+            const status =
+                document.createElement("p");
+
+            status.textContent =
+                "Status: " + ticket.status;
+
+            status.className =
+
+                ticket.status === "Resolved"
+
+                ? "green"
+
+                : "yellow";
+
+            article.append(
+                heading,
+                details,
+                status
+            );
+
+            if (ticket.resolution) {
+
+                const resolution =
+                    document.createElement("p");
+
+                resolution.textContent =
+
+                    "Resolution: " +
+
+                    ticket.resolution;
+
+                article.appendChild(resolution);
+
+            }
+
+            $("tickets").appendChild(article);
+
+        }
+
+    } catch (error) {
+
+        $("tickets").textContent =
+            error.message;
+
+    }
+
+}
+
+
+$("incidentForm").addEventListener(
+
+    "submit",
+
+    async event => {
+
+        event.preventDefault();
+
+        $("submitButton").disabled = true;
+
+        try {
+
+            const result = await api(
+
+                "/api/employee/tickets",
+
+                {
+
+                    title: $("title").value,
+
+                    evidence: $("evidence").value
+
+                }
+
+            );
+
+            $("message").textContent =
+
+                "Ticket created: " +
+
+                result.incident_id;
+
+            $("message").className = "green";
+
+            $("incidentForm").reset();
+
+            await loadTickets();
+
+        } catch (error) {
+
+            $("message").textContent =
+                error.message;
+
+            $("message").className = "red";
+
+        } finally {
+
+            $("submitButton").disabled = false;
+
+        }
+
+    }
+
+);
+
+
+async function logout() {
+
+    try {
+
+        await api("/api/auth/logout", {});
+
+        enrollmentCode = "";
+
+        clearInterval(enrollmentTimer);
+
+        window.location.href = "/login";
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+loadProfile();
+
+loadTickets();
+
+loadDevices();
+
+setInterval(loadTickets, 5000);
+
+setInterval(loadDevices, 5000);
+
+</script>
+
+</body>
+
+</html>
