@@ -522,11 +522,11 @@ def device_history(device_id, hours=24):
             SELECT
                 MIN(timestamp) AS timestamp,
 
-                ROUND(AVG(cpu), 2) AS cpu,
+                ROUND(CAST(AVG(cpu) AS NUMERIC), 2) AS cpu,
 
-                ROUND(AVG(ram), 2) AS ram,
+                ROUND(CAST(AVG(ram) AS NUMERIC), 2) AS ram,
 
-                ROUND(AVG(disk), 2) AS disk,
+                ROUND(CAST(AVG(disk) AS NUMERIC), 2) AS disk,
 
                 COUNT(*) AS samples
 

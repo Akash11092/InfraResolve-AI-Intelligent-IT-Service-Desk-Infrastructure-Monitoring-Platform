@@ -107,10 +107,10 @@ def get_history(hours=24):
         rows = conn.execute("""
             SELECT
                 MIN(timestamp) AS timestamp,
-                ROUND(AVG(cpu), 2) AS cpu,
-                ROUND(AVG(ram), 2) AS ram,
-                ROUND(AVG(disk), 2) AS disk,
-                ROUND(AVG(response_ms), 2)
+                ROUND(CAST(AVG(cpu) AS NUMERIC), 2) AS cpu,
+                ROUND(CAST(AVG(ram) AS NUMERIC), 2) AS ram,
+                ROUND(CAST(AVG(disk) AS NUMERIC), 2) AS disk,
+                ROUND(CAST(AVG(response_ms) AS NUMERIC), 2)
                     AS response_ms,
                 COUNT(*) AS samples
             FROM monitoring_history
@@ -133,13 +133,13 @@ def performance_summary(hours=24):
         row = conn.execute("""
             SELECT
                 COUNT(*) AS total_samples,
-                ROUND(AVG(cpu), 2) AS avg_cpu,
-                ROUND(MAX(cpu), 2) AS peak_cpu,
-                ROUND(AVG(ram), 2) AS avg_ram,
-                ROUND(MAX(ram), 2) AS peak_ram,
-                ROUND(AVG(disk), 2) AS avg_disk,
-                ROUND(MAX(disk), 2) AS peak_disk,
-                ROUND(AVG(response_ms), 2)
+                ROUND(CAST(AVG(cpu) AS NUMERIC), 2) AS avg_cpu,
+                ROUND(CAST(MAX(cpu) AS NUMERIC), 2) AS peak_cpu,
+                ROUND(CAST(AVG(ram) AS NUMERIC), 2) AS avg_ram,
+                ROUND(CAST(MAX(ram) AS NUMERIC), 2) AS peak_ram,
+                ROUND(CAST(AVG(disk) AS NUMERIC), 2) AS avg_disk,
+                ROUND(CAST(MAX(disk) AS NUMERIC), 2) AS peak_disk,
+                ROUND(CAST(AVG(response_ms) AS NUMERIC), 2)
                     AS avg_response_ms,
                 ROUND(
                     100.0 * AVG(
