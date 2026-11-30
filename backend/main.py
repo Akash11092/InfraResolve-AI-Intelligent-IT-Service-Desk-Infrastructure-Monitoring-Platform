@@ -4,6 +4,7 @@ import time
 import json
 import uuid
 from backend.database import connect as open_database
+from backend.database import using_postgres
 import threading
 
 from pathlib import Path
@@ -63,6 +64,8 @@ def db():
 
 
 def initialize_database():
+    if using_postgres():
+        return
 
     with db() as connection:
 

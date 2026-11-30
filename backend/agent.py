@@ -3,6 +3,7 @@ import os
 import json
 import time
 from backend.database import connect as open_database
+from backend.database import using_postgres
 
 from pathlib import Path
 from contextlib import closing
@@ -92,6 +93,8 @@ def connect():
 
 
 def initialize_agent():
+    if using_postgres():
+        return
 
     with closing(connect()) as conn, conn:
 

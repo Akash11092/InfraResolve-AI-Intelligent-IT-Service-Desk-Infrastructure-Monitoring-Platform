@@ -1,5 +1,6 @@
 
 from backend.database import connect as open_database
+from backend.database import using_postgres
 import time
 import secrets
 import hashlib
@@ -137,9 +138,11 @@ def project_status(request: Request):
     require_admin(request)
 
     with closing(connect()) as conn:
-        integrity = conn.execute(
-            "PRAGMA quick_check"
-        ).fetchone()[0]
+        if using_postgres():
+            conn.execute("SELECT 1").fetchone()
+            integrity = "Connection OK"
+        else:
+            integrity = conn.execute("PRAGMA quick_check").fetchone()[0]
 
         counts = conn.execute("""
             SELECT

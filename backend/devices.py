@@ -1,5 +1,6 @@
 
 from backend.database import connect as open_database
+from backend.database import using_postgres
 import time
 import secrets
 import hashlib
@@ -25,6 +26,8 @@ def connect():
 
 
 def initialize_devices():
+    if using_postgres():
+        return
 
     with closing(connect()) as conn, conn:
 
@@ -532,9 +535,7 @@ def device_history(device_id, hours=24):
 
             AND timestamp >= ?
 
-            GROUP BY CAST(
-                timestamp / ? AS INTEGER
-            )
+            GROUP BY FLOOR(timestamp / ?)
 
             ORDER BY timestamp
 

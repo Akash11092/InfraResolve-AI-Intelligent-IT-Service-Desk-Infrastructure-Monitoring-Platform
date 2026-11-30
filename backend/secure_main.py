@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from psycopg.errors import UniqueViolation
 import threading
 import time
 
@@ -277,7 +278,7 @@ def add_user(data: UserRequest, request: Request):
 
     try:
         create_user(data.username, data.password, data.role)
-    except sqlite3.IntegrityError as error:
+    except (sqlite3.IntegrityError, UniqueViolation) as error:
         raise HTTPException(409, "Username already exists") from error
     except ValueError as error:
         raise HTTPException(400, str(error)) from error

@@ -1,6 +1,8 @@
 
 import sqlite3
+from psycopg.errors import UniqueViolation
 from backend.database import connect as open_database
+from backend.database import using_postgres
 import secrets
 import hashlib
 import time
@@ -32,6 +34,8 @@ def connect():
 
 
 def initialize_auth():
+    if using_postgres():
+        return
 
     with closing(connect()) as conn, conn:
 
@@ -258,7 +262,8 @@ if __name__ == "__main__":
 
         except (
             ValueError,
-            sqlite3.IntegrityError
+            sqlite3.IntegrityError,
+            UniqueViolation,
         ) as error:
 
             print("Unable to create user:", error)

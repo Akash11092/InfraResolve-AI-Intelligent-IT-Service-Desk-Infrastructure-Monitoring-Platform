@@ -1,6 +1,7 @@
 
 import time
 from backend.database import connect as open_database
+from backend.database import using_postgres
 import csv
 import io
 
@@ -18,6 +19,8 @@ def connect():
 
 
 def initialize_analytics():
+    if using_postgres():
+        return
 
     with closing(connect()) as conn, conn:
 
@@ -111,7 +114,7 @@ def get_history(hours=24):
                 COUNT(*) AS samples
             FROM monitoring_history
             WHERE timestamp >= ?
-            GROUP BY CAST(timestamp / ? AS INTEGER)
+            GROUP BY FLOOR(timestamp / ?)
             ORDER BY timestamp ASC
         """, (start, bucket)).fetchall()
 
@@ -161,19 +164,19 @@ def incident_analytics():
     with closing(connect()) as conn:
 
         total = conn.execute("""
-            SELECT COUNT(*) FROM tickets
-        """).fetchone()[0]
+            SELECT COUNT(*) AS count FROM tickets
+        """).fetchone()["count"]
 
         resolved = conn.execute("""
-            SELECT COUNT(*) FROM tickets
+            SELECT COUNT(*) AS count FROM tickets
             WHERE status = 'Resolved'
-        """).fetchone()[0]
+        """).fetchone()["count"]
 
         breached = conn.execute("""
-            SELECT COUNT(*) FROM tickets
+            SELECT COUNT(*) AS count FROM tickets
             WHERE status != 'Resolved'
             AND due <= ?
-        """, (now,)).fetchone()[0]
+        """, (now,)).fetchone()["count"]
 
         categories = conn.execute("""
             SELECT
@@ -192,13 +195,14 @@ def incident_analytics():
             GROUP BY priority
         """).fetchall()
 
-        daily = conn.execute("""
+        date_expression = (
+            'CAST(CAST(to_timestamp(created) AS DATE) AS TEXT)'
+            if using_postgres()
+            else "DATE(created, 'unixepoch', 'localtime')"
+        )
+        daily = conn.execute(f"""
             SELECT
-                DATE(
-                    created,
-                    'unixepoch',
-                    'localtime'
-                ) AS date,
+                {date_expression} AS date,
                 COUNT(*) AS total
             FROM tickets
             GROUP BY date
