@@ -182,7 +182,7 @@ def create_incident(
 
     conn.execute("""
 
-        INSERT OR IGNORE INTO device_incidents (
+        INSERT INTO device_incidents (
             id,
             device_id,
             category,
@@ -194,6 +194,7 @@ def create_incident(
         )
 
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT DO NOTHING
 
     """, (
 

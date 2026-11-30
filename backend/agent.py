@@ -579,6 +579,7 @@ def run_agent(query, username):
                 created
             )
             VALUES (?, ?, ?, ?, ?)
+            RETURNING id
         """, (
 
             username,
@@ -595,7 +596,7 @@ def run_agent(query, username):
             time.time()
         ))
 
-        report["run_id"] = cursor.lastrowid
+        report["run_id"] = cursor.fetchone()['id']
 
     return report
 
