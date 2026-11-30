@@ -668,3 +668,38 @@ def employee_report(
         "category": kind
 
     }
+
+class ResolveTicketRequest(BaseModel):
+    resolution: str = Field(min_length=1, max_length=1000)
+
+
+@app.post("/api/admin/tickets/{ticket_id}/resolve")
+def resolve_ticket(ticket_id: str, data: ResolveTicketRequest, request: Request):
+    admin = require_admin(request)
+    resolution = data.resolution.strip()
+    if not resolution:
+        raise HTTPException(400, "Enter a resolution note")
+
+    with closing(connect()) as conn, conn:
+        updated = conn.execute(
+            """
+            UPDATE tickets
+            SET status = 'Resolved', resolution = ?
+            WHERE id = ? AND status != 'Resolved'
+            """,
+            (resolution, ticket_id),
+        )
+
+        if updated.rowcount == 0:
+            ticket = conn.execute(
+                "SELECT id FROM tickets WHERE id = ?", (ticket_id,)
+            ).fetchone()
+            if ticket is None:
+                raise HTTPException(404, "Ticket not found")
+        else:
+            conn.execute(
+                "INSERT INTO audit (ticket, action, ts) VALUES (?, ?, ?)",
+                (ticket_id, f"Manually resolved by {admin['username']}", time.time()),
+            )
+
+    return {"incident_id": ticket_id, "status": "Resolved"}

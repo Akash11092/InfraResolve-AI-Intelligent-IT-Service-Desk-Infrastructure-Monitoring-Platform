@@ -1611,6 +1611,30 @@
             }
 
 
+            if (ticket.status !== "Resolved" && canResolveTickets) {
+                actions.appendChild(
+                    createButton("Resolve", "success", async button => {
+                        const note = window.prompt("Enter a resolution note (up to 1000 characters):");
+                        if (!note?.trim()) return;
+                        if (note.trim().length > 1000) {
+                            window.alert("Keep the resolution note within 1000 characters.");
+                            return;
+                        }
+
+                        await executeDiagnostic(
+                            () => api(
+                                "/api/admin/tickets/" +
+                                    encodeURIComponent(ticket.id) +
+                                    "/resolve",
+                                { resolution: note.trim() }
+                            ),
+                            button
+                        );
+                        await refresh();
+                    })
+                );
+            }
+
             // DNS REMEDIATION BUTTON
 
             if (
@@ -2088,7 +2112,14 @@
 
     checkVersion();
 
-    refresh();
+    let canResolveTickets = false;
+
+    api("/api/auth/me")
+        .then(user => {
+            canResolveTickets = user.role === "admin";
+        })
+        .catch(error => console.error("Could not load dashboard role", error))
+        .finally(() => refresh());
 
     setInterval(refresh, 5000);
 
