@@ -1,5 +1,5 @@
 
-import sqlite3
+from backend.database import connect as open_database
 import time
 import secrets
 import hashlib
@@ -19,9 +19,7 @@ core_app.version = "8.0.0"
 
 
 def connect():
-    conn = sqlite3.connect(DB, timeout=15)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return open_database(DB)
 
 
 def require_admin(request):

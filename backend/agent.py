@@ -2,7 +2,7 @@
 import os
 import json
 import time
-import sqlite3
+from backend.database import connect as open_database
 
 from pathlib import Path
 from contextlib import closing
@@ -88,15 +88,7 @@ TOOL_PLANS = {
 
 
 def connect():
-
-    conn = sqlite3.connect(
-        DB,
-        timeout=15
-    )
-
-    conn.row_factory = sqlite3.Row
-
-    return conn
+    return open_database(DB)
 
 
 def initialize_agent():

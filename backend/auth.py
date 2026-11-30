@@ -1,5 +1,6 @@
 
 import sqlite3
+from backend.database import connect as open_database
 import secrets
 import hashlib
 import time
@@ -27,11 +28,7 @@ hasher = PasswordHasher()
 
 
 def connect():
-
-    connection = sqlite3.connect(DB, timeout=15)
-    connection.row_factory = sqlite3.Row
-
-    return connection
+    return open_database(DB)
 
 
 def initialize_auth():

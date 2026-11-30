@@ -1,6 +1,6 @@
 
 import time
-import sqlite3
+from backend.database import connect as open_database
 import csv
 import io
 
@@ -14,11 +14,7 @@ RETENTION_DAYS = 30
 
 
 def connect():
-
-    conn = sqlite3.connect(DB, timeout=15)
-    conn.row_factory = sqlite3.Row
-
-    return conn
+    return open_database(DB)
 
 
 def initialize_analytics():

@@ -1,5 +1,5 @@
 
-import sqlite3
+from backend.database import connect as open_database
 import time
 import secrets
 import hashlib
@@ -21,12 +21,7 @@ RETENTION_DAYS = 30
 
 
 def connect():
-
-    conn = sqlite3.connect(DB, timeout=15)
-
-    conn.row_factory = sqlite3.Row
-
-    return conn
+    return open_database(DB)
 
 
 def initialize_devices():

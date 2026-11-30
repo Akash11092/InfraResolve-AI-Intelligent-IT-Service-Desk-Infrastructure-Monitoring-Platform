@@ -3,7 +3,7 @@ import os
 import time
 import json
 import uuid
-import sqlite3
+from backend.database import connect as open_database
 import threading
 
 from pathlib import Path
@@ -59,14 +59,7 @@ INTERVAL = max(
 
 
 def db():
-
-    connection = sqlite3.connect(
-        DB, timeout=15
-    )
-
-    connection.row_factory = sqlite3.Row
-
-    return connection
+    return open_database(DB)
 
 
 def initialize_database():
