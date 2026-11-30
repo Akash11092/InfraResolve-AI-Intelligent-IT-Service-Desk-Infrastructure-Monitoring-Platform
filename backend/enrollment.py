@@ -12,25 +12,41 @@ ENROLLMENT_EXPIRY = 600
 
 def initialize_enrollment():
     with closing(connect()) as conn, conn:
-        conn.executescript(
+        conn.execute(
             """
             CREATE TABLE IF NOT EXISTS device_enrollments (
                 id TEXT PRIMARY KEY,
                 username TEXT NOT NULL,
                 code_hash TEXT NOT NULL UNIQUE,
-                created REAL NOT NULL,
-                expires REAL NOT NULL,
+                created DOUBLE PRECISION NOT NULL,
+                expires DOUBLE PRECISION NOT NULL,
                 used INTEGER DEFAULT 0
-            );
+            )
+            """
+        )
 
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS device_owners (
                 device_id TEXT PRIMARY KEY,
                 username TEXT NOT NULL,
-                enrolled REAL NOT NULL
-            );
+                enrolled DOUBLE PRECISION NOT NULL
+            )
+            """
+        )
 
+        conn.execute(
+            """
             CREATE INDEX IF NOT EXISTS idx_device_owner
-            ON device_owners(username);
+            ON device_owners(username)
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_unused_enrollment_per_user
+            ON device_enrollments(username)
+            WHERE used = 0
             """
         )
 
@@ -44,27 +60,11 @@ def create_enrollment(username):
 
     now = time.time()
     code = secrets.token_urlsafe(32)
-    enrollment_id = uuid.uuid4().hex
 
     with closing(connect()) as conn, conn:
-        conn.execute("BEGIN IMMEDIATE")
-
         conn.execute(
-            """
-            DELETE FROM device_enrollments
-            WHERE expires < ?
-            """,
+            "DELETE FROM device_enrollments WHERE expires < ?",
             (now,),
-        )
-
-        conn.execute(
-            """
-            UPDATE device_enrollments
-            SET used = 1
-            WHERE username = ?
-              AND used = 0
-            """,
-            (username,),
         )
 
         conn.execute(
@@ -73,9 +73,15 @@ def create_enrollment(username):
                 id, username, code_hash, created, expires, used
             )
             VALUES (?, ?, ?, ?, ?, 0)
+            ON CONFLICT (username) WHERE used = 0
+            DO UPDATE SET
+                id = excluded.id,
+                code_hash = excluded.code_hash,
+                created = excluded.created,
+                expires = excluded.expires
             """,
             (
-                enrollment_id,
+                uuid.uuid4().hex,
                 username,
                 hash_code(code),
                 now,
